@@ -1182,6 +1182,7 @@
 		E147360669E3F7B2C01863BF /* UpdatesViewModelTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D58B6B6B321AF7445714BA /* UpdatesViewModelTypes.swift */; };
 		E1497AA0BE078324A22E50C6 /* CLIWriteRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EDCF1CB4CDA1FAA3A845E0 /* CLIWriteRuntimeTests.swift */; };
 		E1A913C534119B489BC4B373 /* PlatformTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66DF46BA487CCF97580B0645 /* PlatformTarget.swift */; };
+		E1E86551EF3E2A0D9EAF380E /* AppRuntimePathsTests+Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4FD8BF9A0FE0E13DA862244 /* AppRuntimePathsTests+Defaults.swift */; };
 		E24CCC250E88D3B0366CC487 /* CategorySaveUndoTests+Healing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841878A5EC29ADFBF411A654 /* CategorySaveUndoTests+Healing.swift */; };
 		E25908C1FEB86D16094FBDFA /* SkillOverviewPresentation+Warnings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2531D10D3F511C2CCFA03D4 /* SkillOverviewPresentation+Warnings.swift */; };
 		E29FAFA0B5CC74799845A670 /* SkillDeletionRetryArrivalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85BD84058A23DBEF9C5D9970 /* SkillDeletionRetryArrivalTests.swift */; };
@@ -2187,6 +2188,7 @@
 		A4531789B36F3FD952C8B904 /* UpstreamHistoryViewModelLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpstreamHistoryViewModelLifecycleTests.swift; sourceTree = "<group>"; };
 		A4D1E9A692A5499DA2FE8CE7 /* UpstreamHistoryGitServing+CallSite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UpstreamHistoryGitServing+CallSite.swift"; sourceTree = "<group>"; };
 		A4F364385AE49AD38D449E7F /* UpstreamHistoryPartialFetchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpstreamHistoryPartialFetchTests.swift; sourceTree = "<group>"; };
+		A4FD8BF9A0FE0E13DA862244 /* AppRuntimePathsTests+Defaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppRuntimePathsTests+Defaults.swift"; sourceTree = "<group>"; };
 		A4FDDEF8E213C4516C569260 /* CursorMDC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorMDC.swift; sourceTree = "<group>"; };
 		A5099269F8F6DE6A9557D865 /* MarkdownEditorBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownEditorBridgeTests.swift; sourceTree = "<group>"; };
 		A53896BCDA2C5559AE58FDE3 /* SyncSetupJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncSetupJob.swift; sourceTree = "<group>"; };
@@ -3236,6 +3238,7 @@
 				AECAD009551D08455EB1A164 /* AddProjectModelTests.swift */,
 				BD8873D889B89F714138515E /* AddProjectRoundOneTests.swift */,
 				FD71B8EB314D69D43F1F0F93 /* AppRuntimePathsTests.swift */,
+				A4FD8BF9A0FE0E13DA862244 /* AppRuntimePathsTests+Defaults.swift */,
 				315C07242C410CCAE9374AF4 /* AppRuntimePathsTests+GitHubServices.swift */,
 				971374ADC4255A7E20661F1A /* AppRuntimePathsTests+SyncServices.swift */,
 				34AE964E408C75C9CAEBE319 /* AppRuntimeTests.swift */,
@@ -4427,6 +4430,7 @@
 				78356E53AA90C56E66A18EE9 /* AppRuntimeLaunchCompletionTests.swift in Sources */,
 				22D1E3F9D80C1F9B2EB2363B /* AppRuntimeMachineDisplayNameTests.swift in Sources */,
 				9D9942E324978EB05FBFEA22 /* AppRuntimePathsFixture.swift in Sources */,
+				E1E86551EF3E2A0D9EAF380E /* AppRuntimePathsTests+Defaults.swift in Sources */,
 				A74692E8C23D0521B36CE564 /* AppRuntimePathsTests+GitHubServices.swift in Sources */,
 				FFC7474F0731E46C20250147 /* AppRuntimePathsTests+SyncServices.swift in Sources */,
 				EAAFC51372BCAD06607C645D /* AppRuntimePathsTests.swift in Sources */,
