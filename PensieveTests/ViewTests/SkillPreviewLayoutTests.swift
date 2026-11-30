@@ -109,6 +109,24 @@ final class SkillPreviewLayoutTests: XCTestCase {
         try await assertWideNumberedMarkersStayInsideColumn()
     }
 
+    func testListLayoutUnderEnhancedAccessibility() async throws {
+        let key = "accessibilityEnhancedUserInterface"
+        let previous = (NSApp.value(forKey: key) as? NSNumber)?.boolValue ?? false
+        defer { NSApp.setValue(previous, forKey: key) }
+        NSApp.setValue(true, forKey: key)
+        let enabled = (NSApp.value(forKey: key) as? NSNumber)?.boolValue ?? false
+        XCTAssertTrue(
+            enabled,
+            "Enhanced accessibility mode must be enabled before running list layout assertions"
+        )
+        guard enabled else { return }
+
+        try await assertListTextUsesTwoEmIndentAtEveryLevel()
+        try await assertWideNumberedMarkersStayInsideColumn()
+        try await assertWrappedBulletSitsInsideFirstLine()
+        try await assertFailedImageInListKeepsPlaceholderLayout()
+    }
+
     private func assertListTextUsesTwoEmIndentAtEveryLevel() async throws {
         let fixture = host("Paragraph.\n\n- Bullet\n  - Nested\n\n1. Numbered")
         defer { fixture.window.close() }
