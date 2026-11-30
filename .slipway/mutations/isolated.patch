@@ -1,0 +1,13 @@
+diff --git a/Pensieve/AppRuntime+Paths.swift b/Pensieve/AppRuntime+Paths.swift
+index 52b3410e..58ea574b 100644
+--- a/Pensieve/AppRuntime+Paths.swift
++++ b/Pensieve/AppRuntime+Paths.swift
+@@ -109,7 +109,7 @@ struct AppRuntimePaths {
+         guard !isProduction else { return .standard }
+         try FileService().createDirectory(at: Self.hermeticDefaultsDirectory)
+         let suitePath = URL(fileURLWithPath: Self.hermeticDefaultsDirectory, isDirectory: true)
+-            .appendingPathComponent(UUID().uuidString).path
++            .appendingPathComponent("shared").path
+         guard let defaults = UserDefaults(suiteName: suitePath) else {
+             throw HermeticDefaultsUnavailable()
+         }

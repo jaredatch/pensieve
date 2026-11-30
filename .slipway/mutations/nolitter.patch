@@ -1,0 +1,20 @@
+diff --git a/Pensieve/AppRuntime+Paths.swift b/Pensieve/AppRuntime+Paths.swift
+index 52b3410e..ed01553b 100644
+--- a/Pensieve/AppRuntime+Paths.swift
++++ b/Pensieve/AppRuntime+Paths.swift
+@@ -107,12 +107,11 @@ struct AppRuntimePaths {
+     /// account's Preferences folder, store root, or Application Support directory.
+     func makeDefaults() throws -> UserDefaults {
+         guard !isProduction else { return .standard }
+-        try FileService().createDirectory(at: Self.hermeticDefaultsDirectory)
+-        let suitePath = URL(fileURLWithPath: Self.hermeticDefaultsDirectory, isDirectory: true)
+-            .appendingPathComponent(UUID().uuidString).path
+-        guard let defaults = UserDefaults(suiteName: suitePath) else {
++        let suite = "com.jaredatch.pensieve.hermetic"
++        guard let defaults = UserDefaults(suiteName: suite) else {
+             throw HermeticDefaultsUnavailable()
+         }
++        defaults.removePersistentDomain(forName: suite)
+         return defaults
+     }
+ 
