@@ -63,7 +63,11 @@ final class SkillDeletionRestartTests: XCTestCase {
         }
     }
 
-    private func assertPeerArrivalSurvives(whileWaitingForLock: Bool) async throws {
+    func testASkillArrivingDuringStartupSurvivesTheUpgradeRunningAgain() async throws {
+        try await assertPeerArrivalSurvives(whileWaitingForLock: false, forceUpgradeRerun: true)
+    }
+
+    private func assertPeerArrivalSurvives(whileWaitingForLock: Bool, forceUpgradeRerun: Bool = false) async throws {
         let h = try ManifestSaveFixture(persistent: true)
         defer { h.cleanup() }
         let root = h.root
@@ -87,12 +91,14 @@ final class SkillDeletionRestartTests: XCTestCase {
                                               projects: [], context: h.context))
         h.quit()
 
-        try await relaunchWithPeerArrival(arriving, in: h, whileWaitingForLock: whileWaitingForLock)
+        let migrationRan = try await relaunchWithPeerArrival(arriving, in: h,
+            whileWaitingForLock: whileWaitingForLock, forceUpgradeRerun: forceUpgradeRerun)
+        if forceUpgradeRerun { XCTAssertTrue(migrationRan, "Startup upgrade must have run during relaunch") }
         try await assertPeerPublication(arriving, in: h)
     }
 
     private func relaunchWithPeerArrival(_ arriving: ManifestSnapshot, in h: ManifestSaveFixture,
-                                         whileWaitingForLock: Bool) async throws {
+                                         whileWaitingForLock: Bool, forceUpgradeRerun: Bool = false) async throws -> Bool {
         let root = h.root
         let files = h.files, manifest = h.manifest
         let paths = AppRuntimePaths(storeRoot: root, appSupportDir: root + "/support")
@@ -102,6 +108,7 @@ final class SkillDeletionRestartTests: XCTestCase {
                 content: SkillSerializer.serialize(name: "Peer Alpha", description: "peer", body: "peer body"))
             try manifest.write(arriving, toRoot: root)
         }
+        var migrationRan = false
         if whileWaitingForLock {
             let held = try XCTUnwrap(SyncLock.tryAcquire(at: h.lockPath))
             defer { held.release() }
@@ -120,9 +127,12 @@ final class SkillDeletionRestartTests: XCTestCase {
                 if !files.directoryExists(at: root + "/skills/alpha") {
                     do { try deliverPeer() } catch { XCTFail("Couldn't deliver the peer creation: \(error)") }
                 }
-                return reconcile(context, migrated)
+                let outcome = reconcile(context, forceUpgradeRerun ? false : migrated)
+                if outcome.migrationRan { migrationRan = true }
+                return outcome
             })
         }
+        return migrationRan
     }
 
     private func assertPeerPublication(_ arriving: ManifestSnapshot, in h: ManifestSaveFixture) async throws {
