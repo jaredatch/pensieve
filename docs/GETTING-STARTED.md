@@ -1,6 +1,6 @@
 # Getting Started with Pensieve
 
-Pensieve is in public beta. If something feels broken or confusing, [open an issue](https://github.com/jaredatch/pensieve/issues) so we can improve it.
+If something feels broken or confusing, [open an issue](https://github.com/jaredatch/pensieve/issues) so we can improve it.
 
 ## What is Pensieve
 
@@ -12,7 +12,7 @@ The problem it solves: every agent reads skills from its own directory (`~/.clau
 
 One mental model covers everything:
 
-**There is a single canonical store at `~/.pensieve/skills/`.** Each skill is a plain `SKILL.md` file (standard Agent Skills format: YAML `name` + `description` frontmatter, then markdown) in its own folder, plus a small manifest of bookkeeping (tags, categories, project identities) under `~/.pensieve/manifest/`. The store is fully portable and self-describing: point any tool at it and the files make sense on their own.
+**There is a single canonical store at `~/.pensieve/skills/`.** Each skill is a plain `SKILL.md` file (standard Agent Skills format: YAML `name` + `description` frontmatter, then markdown) in its own folder, plus a small manifest of bookkeeping (tags, categories, deploy rules) under `~/.pensieve/manifest/` and per-machine snapshots (including registered project identities) under `~/.pensieve/machines/`. The store is fully portable and self-describing: point any tool at it and the files make sense on their own.
 
 Everything else derives from that store:
 
@@ -78,14 +78,14 @@ A skill's detail is a header (name, where it came from, description, tags) over 
 
 - **Overview:** what the skill costs to load, what its folder holds, and where it's deployed on this Mac.
 - **Deployments:** a switch per agent, for this Mac, each registered project, and (once sync is set up) your other Macs.
-- **Content:** the rendered file. Switch to source to edit it in a real code editor. Nothing is saved until you press Save or `Cmd+S`, and leaving with unsaved changes asks first.
-- **History:** the versions saved in your sync repo, newest first. View Diff opens the View Changes window to compare a version with your current copy. Restore This Version… puts it back.
+- **Content:** switch between **Rendered** and **Source**. Rendered displays the skill's frontmatter in a table above the markdown. Source opens the full `SKILL.md` file — including syntax-highlighted YAML frontmatter — in a code editor. On save, Pensieve checks that the frontmatter parses and keeps a non-empty `name` and `description`; changing `name` in Source won't save (use Rename… instead). Nothing is saved until you press Save or `Cmd+S`, and leaving with unsaved changes asks first.
+- **History:** for skills you wrote, the versions saved in your sync repo, newest first — **View Diff** opens the View Changes window to compare a version with your current copy, and **Restore This Version…** puts it back. For skills linked to GitHub, History shows upstream commits instead, with **View Diff**, **View Edits** for local changes, and **Update to This** on eligible rows (no Restore This Version…).
 
-Edit a skill's tags right in the header, with suggestions from tags you already use. Pensieve keeps them in its own metadata and leaves `SKILL.md` alone. File › Export SKILL.md… saves a copy anywhere you like.
+Edit a skill's tags right in the header, with suggestions from tags you already use. Pensieve keeps them in its own metadata and leaves `SKILL.md` alone. Use **Rename…** in the toolbar's More menu (or **File › Rename Skill…**) to rename a skill: in the usual case, Pensieve updates its name, folder and frontmatter and moves its deployments to the new name. There is a catch across Macs: when another Mac syncs a rename, a deployment made directly to a project with no shared identity is removed there rather than recreated, and Pensieve shows a notice naming the project so you can deploy it again. File › Export SKILL.md… saves a copy anywhere you like.
 
 The rendered preview stays offline. Embedded images and images inside the skill's folder show normally; remote or unavailable images show their alt text instead.
 
-If you edit a `SKILL.md` outside the app (terminal, vim, whatever), Pensieve's filesystem watcher notices and refreshes, with a small notice that the file changed outside the app. If you had unsaved edits, it asks before replacing them. Useful shortcuts: `Cmd+N` new skill, `Cmd+S` save, `Cmd+Delete` delete.
+If you edit a `SKILL.md` outside the app (terminal, vim, whatever), Pensieve's filesystem watcher notices and refreshes, with a small notice that the file changed outside the app. If you had unsaved edits, it asks before replacing them. Useful shortcuts: `Cmd+N` new skill, `Cmd+Shift+I` import from folder, `Cmd+S` save, `Cmd+Delete` delete, `Cmd+,` settings.
 
 ### Deploy targets and install detection
 
@@ -96,8 +96,8 @@ Six agents ship today:
 | Claude Code | symlink | `~/.claude/skills/{name}/` |
 | Grok | symlink | `~/.grok/skills/{name}/` |
 | Codex | symlink | `~/.codex/skills/{name}` |
-| OpenClaw | symlink | `~/.openclaw/skills/` |
-| Hermes | symlink | `~/.hermes/skills/{category}/` |
+| OpenClaw | symlink | `~/.openclaw/skills/{name}/` |
+| Hermes | symlink | `~/.hermes/skills/pensieve/{name}/` |
 | Cursor | compiled `.mdc` | `~/.cursor/rules/{name}.mdc` |
 
 Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`). Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Grok, Codex, and Cursor support project-scoped deploys, while OpenClaw and Hermes are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
@@ -112,11 +112,13 @@ A category is a standing rule. Assign a skill to a category and it deploys to ev
 
 Multi-select skills and deploy, remove, or recompile in one pass. One failing item doesn't abort the rest; you get a summary of what succeeded and what didn't.
 
-### Token counts
+### Token counts and agent limits
 
 The Overview tab shows the skill body's estimated token count: characters divided by 4, without frontmatter. One budget applies to every agent, defaulting to 5,000 tokens. Change it in Settings › Platforms › Skill Size.
 
-Skills deployed on this Mac, user-wide or in a registered project, show a yellow warning past 80% and a red warning past 100%. Undeployed skills never warn. Set the budget to 0 or less to turn warnings off. The budget never blocks a deploy.
+Skills deployed on this Mac, user-wide or in a registered project, show a yellow warning past 80% and a red warning past 100%. Undeployed skills never warn. Set the budget to 0 or less to turn budget warnings off. Neither budget warnings nor agent warnings ever block a deploy.
+
+Pensieve also checks four agent-specific limits whenever a skill is deployed to that agent on this Mac: Codex names over 64 characters, Claude Code descriptions over 1,536 characters (`description` plus `when_to_use`), Claude Code bodies over 5,000 tokens (the post-compaction cutoff), and Cursor always-on rules (`alwaysApply`) over 500 tokens. Point at the Context cost card to see every warning that applies. Agent-limit warnings don't follow the budget, so setting the budget to 0 leaves them on.
 
 ### Installing from GitHub
 
@@ -153,51 +155,50 @@ Concurrent edits from two machines usually merge automatically (membership lists
 
 Sync runs inside the app itself. Pensieve can launch at login and stays in the menu bar after you close its last window, so it's always around to sync: at launch, every 15 minutes, after your Mac wakes, and after synced changes land. Each cycle pulls, pushes, and self-heals your deployed files; when a cycle brings in new changes, it also reapplies your category and machine deploy rules (symlinked agents see new content immediately anyway; stale Cursor `.mdc` files get recompiled). Pensieve compares the parsed fields it knows about and republishes a machine's readable snapshot only when its content actually changes. If the snapshot is missing or corrupt, Pensieve tries to repair it. That keeps idle Macs from stamping timestamp-only commits into the sync repo's history.
 
-Since always-on machines are often driven over SSH, a small companion CLI ships in the app bundle for checking on things from a terminal:
+To check sync health, recent sync log lines or recorded deployments over SSH with the app closed, use `pensieve status`, `pensieve log` and `pensieve deployment list` (see [Use from a terminal](#use-from-a-terminal)). If you also need to pull while the app is closed, the app bundle ships `Pensieve.app/Contents/MacOS/pensieve-daemon`:
 
 ```sh
-pensieve-daemon status     # sync health at a glance
-pensieve-daemon log        # recent daemon activity
-pensieve-daemon run        # trigger a pull right now
-pensieve-daemon deployed   # what this machine has deployed where
+pensieve-daemon run        # fast-forward-only pull and reconcile
 ```
 
-The binary lives inside the app bundle at `Pensieve.app/Contents/MacOS/pensieve-daemon`.
-Running it with no command shows usage and exits 64. Use `pensieve-daemon run` to sync.
+`pensieve-daemon run` skips when the working tree has local changes or has diverged. Running `pensieve-daemon` with no command shows usage and exits 64.
 
-## Read from a terminal
+## Use from a terminal
 
-The app includes `pensieve` at `/Applications/Pensieve.app/Contents/Helpers/pensieve`.
-Homebrew's cask links it onto your PATH. With other installations, choose Install… in Settings › General › Command Line to link it into `/usr/local/bin`, or use that full path.
-Library reads start that app in the background when your user has a desktop session:
+The app includes `pensieve` at `/Applications/Pensieve.app/Contents/Helpers/pensieve`. Homebrew's cask links it onto your PATH. With other installations, choose Install… in Settings › General › Command Line to link it into `/usr/local/bin`, or use that full path. Commands that talk to the app start that app in the background when your user has a desktop session:
 
 ```sh
 pensieve skill list
 pensieve skill show review
+pensieve skill outdated
 pensieve agent list --json
 pensieve machine list --json
 pensieve project list --json
+pensieve deploy review -a claude -g --dry-run
+pensieve undeploy review -a claude -g
+pensieve install https://github.com/owner/repo --dry-run
+pensieve skill update review --dry-run
+pensieve skill delete review --dry-run
+pensieve project add ~/code/app
+pensieve project remove app --dry-run
+pensieve sync
+pensieve doctor
 ```
 
-`skill show` returns metadata. Add `--content` to include the skill's text, which may
-contain instructions from its author. `skill ls` and `skills` also list the library.
+`skill show` returns metadata. Add `--content` to include the skill's text, which may contain instructions from its author. `skill ls` and `skills` also list the library.
 
-Over SSH, `pensieve status`, `pensieve log --lines 40` and `pensieve deployment list`
-read recorded state even while the app is closed. `deployed` also lists deployments.
-Missing or unreadable state exits 2. Without a desktop session, library reads cannot
-start a closed app: they exit 3 and ask you to open it. If another copy answers,
-the command identifies that copy.
+`deploy`, `undeploy`, `install`, `skill update`, `skill delete`, `project add` and `project remove` accept `--dry-run` to preview changes without applying them (`sync` and `skill outdated` do not). `install`, `skill update`, `skill delete` and `project remove` also require confirmation: when Pensieve can prompt (stdin is a terminal, neither `--no-input` nor `PENSIEVE_NO_INPUT=1` is set, and no `--confirm-plan` token was passed), they ask `Apply this plan? [y/N]`. Otherwise — including in non-interactive scripts, with `--no-input` or `PENSIEVE_NO_INPUT=1`, or when a passed `--confirm-plan` token no longer matches the plan — they change nothing, exit 5 and print the rerun command with `--yes --confirm-plan <token>`. Passing `--yes` alone applies without prompting; passing `--confirm-plan <token>` with `--yes` applies only if the plan still matches that token.
 
-For scripts, pass `--json` to get one result with `schema`, `ok` and `data` or
-`error`. Errors include a stable `code`, a `hint` and `retryable`. Human output
-stays human when piped. `commands --json` describes accepted commands and flags;
-`skill show --help --json` describes one command. `completion bash`, `completion zsh`
-and `completion fish` generate shell completions.
+`pensieve doctor` checks the socket, the app, `PATH`, `git` and agent folders without launching the app. Settings › General › Command Line also includes an **Add to Library** button for a `pensieve` skill that teaches agents how to use the command.
+
+Over SSH, `pensieve status`, `pensieve log --lines 40` and `pensieve deployment list` read recorded state even while the app is closed. `deployed` also lists deployments. Missing or unreadable state exits 2. Without a desktop session, commands that talk to the app cannot start a closed app: they exit 3 and ask you to open it. If another copy answers, the command identifies that copy.
+
+For scripts, pass `--json` to get one result with `schema`, `ok` and `data` or `error`. Errors include a stable `code`, a `hint` and `retryable`. Human output stays human when piped. `commands --json` describes accepted commands and flags; `skill show --help --json` describes one command. `completion bash`, `completion zsh` and `completion fish` generate shell completions, and `pensieve version` prints the app version.
 
 ## Multi-machine notes
 
 - Point every machine at the **same** private remote. Each machine pulls the shared store and fans out to its own local agents.
-- Absolute paths never sync, on purpose. Projects are matched by their stable identity (git remote or marker), so `~/code/foo` on the laptop and `~/dev/foo` on the desktop resolve to the same project. A synced project you haven't registered locally simply doesn't fan out on that machine.
+- Absolute paths never sync, on purpose. Projects are matched by their stable identity (git remote or marker), so `~/code/foo` on the laptop and `~/dev/foo` on the desktop resolve to the same project. Projects registered on your other Macs also appear in the Projects list, though one you haven't registered locally simply doesn't fan out on this Mac.
 - Each Mac's app version, detected agents, registered projects, and deployed skills appear in the Machines section, so you can check on any Mac from any other.
 - You can deploy to your other Macs from this one. A skill's Deployments tab lists each of them with its projects, and the bulk deploy sheet can target machines too. Each Mac picks up the change on its own next sync, for the agents it actually has installed.
 - **One real caveat, worth reading twice:** update Pensieve on *every* syncing Mac together. Some releases move the library to a newer format, and older versions refuse to read it rather than risk damaging it. A Mac left behind stops syncing and says why until you update it.
@@ -208,7 +209,7 @@ and `completion fish` generate shell completions.
 No. Skills are plain `SKILL.md` markdown files in `~/.pensieve/skills/`, in the standard Agent Skills format. The manifest is a handful of small YAML files. `cat` them, grep them, commit them, walk away with them.
 
 **What does Pensieve write outside `~/.pensieve`?**
-Only what you deploy: symlinks (or the compiled `.mdc` for Cursor) into the agent directories you chose, plus a small `.pensieve-project` marker if you register a project that has no git remote. App-internal state lives in `~/Library/Application Support/Pensieve`. If you choose Install… in Settings › General › Command Line, it also links `/usr/local/bin/pensieve`, and afterwards it only repairs or removes that link. It never touches anything else.
+Only what you deploy: symlinks (or the compiled `.mdc` for Cursor) into the agent directories you chose, plus a small `.pensieve-project` marker if you register a project that has no git remote. App-internal state lives in `~/Library/Application Support/Pensieve`. If you choose Install… in Settings › General › Command Line, setup can create `/usr/local` and `/usr/local/bin` if they're missing and links `/usr/local/bin/pensieve`; afterwards, Settings can repair or remove that link, and Pensieve also tries once on startup to repair a broken link without a password prompt if folder permissions allow. See [Security](../SECURITY.md#what-pensieve-writes-and-where) for the full list.
 
 **Does it phone home?**
 Pensieve sends no telemetry or analytics and has no server. Sync uses git to reach the remote *you* configured. GitHub installs, upstream History, and skill-update checks also use git. Those checks run weekly by default, or when you ask. Sparkle checks for app updates on GitHub and downloads releases over HTTPS. Previewing a skill makes no network requests.
@@ -244,4 +245,4 @@ macOS 26 or later.
 
 Everything else you may have heard mentioned (marketplace aggregation, team libraries, an MCP server) is further out. What's in this build is what's described above.
 
-Happy dogfooding. Break it and say how.
+If you run into a bug or something confusing, [open an issue](https://github.com/jaredatch/pensieve/issues) and say how.

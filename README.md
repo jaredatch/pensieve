@@ -6,7 +6,7 @@ Every agent reads skills from its own folder (`~/.claude/skills/`, `~/.codex/ski
 
 ## What it does
 
-- Shows every skill in one library, with its description, tags, token cost and where it's deployed. Edit it in a markdown editor, save when you're ready, and roll back to any saved version from its History.
+- Shows every skill in one library, with its description, tags, token cost, agent-limit warnings and where it's deployed. Edit the full `SKILL.md` file in a markdown editor, rename a skill to update its folder and deployments, and roll back saved versions of skills you wrote from History.
 - Deploys a skill to Claude Code, Codex, Cursor, Grok, OpenClaw or Hermes with a switch in its Deployments tab, for the whole Mac or for one project. OpenClaw and Hermes deploy for the whole Mac only. Agents that read standard markdown get a symlink, so there's no copy to go stale. Cursor gets a compiled `.mdc` file.
 - Installs skills from GitHub. Paste a repository, a folder or a `SKILL.md` link, and Pensieve remembers where each skill came from. When the original changes, Pensieve can tell you, and you can read the diff before you update.
 - Syncs your library across Macs through a private git remote. It runs from the menu bar, you can turn a skill on for another Mac from this one, and when two Macs edit the same skill you pick between the versions side by side.
@@ -26,18 +26,18 @@ Or download the dmg from [Releases](https://github.com/jaredatch/pensieve/releas
 
 Pensieve needs macOS 26 or later and runs on Apple silicon and Intel. Every release is signed with a Developer ID and notarized by Apple, and updates arrive through Sparkle.
 
-Pensieve isn't sandboxed, and that's on purpose. It writes symlinks and files into folders like `~/.claude` and `~/.cursor`, which the App Store sandbox doesn't allow. It's also beta software that writes to real agent folders, so keep a backup of any skills you care about. If you sync more than one Mac, update them all together: a new version can move the library to a format older versions won't open.
+Pensieve isn't sandboxed, and that's on purpose. It writes symlinks and files into folders like `~/.claude` and `~/.cursor`, which the App Store sandbox doesn't allow. Because it writes to real agent folders, keep a backup of any skills you care about. If you sync more than one Mac, update them all together: a new version can move the library to a format older versions won't open.
 
 ## Command line
 
-`pensieve` lets you list, install, update and deploy skills, manage projects, and sync from a terminal or an agent. Homebrew installs the command for you. For a downloaded app, open Settings › General › Command Line and click Install…. macOS asks for your password to link the command into `/usr/local/bin`.
+`pensieve` lets you list, inspect, install, check for updates, update, delete, deploy and undeploy skills, manage projects, trigger a sync, read sync status and logs, and check your setup with `pensieve doctor` from a terminal or an agent. Homebrew installs the command for you. For a downloaded app, open Settings › General › Command Line and click Install…. macOS asks for your password to link the command into `/usr/local/bin`.
 
 ```sh
 pensieve skill list --json
 pensieve doctor --json
 ```
 
-Use `pensieve <command> --help` for options. Settings also offers a `pensieve` skill that teaches agents how to use the command. Add it to your library, then deploy it to your agents as you would any other skill.
+Commands that change skills, deployments or projects support `--dry-run` (`sync` does not), and `install`, `skill update`, `skill delete` and `project remove` require confirmation before changing anything. Pass `--json` for structured output, `pensieve commands --json` to list every command and flag, `pensieve <command> --help` for options, or `pensieve completion bash|zsh|fish` for shell completions. Settings › General › Command Line also offers a `pensieve` skill that teaches agents how to use the command: click Add to Library, then deploy it to your agents as you would any other skill.
 
 ## Build from source
 
@@ -62,7 +62,7 @@ The scripts build for Apple silicon only. Release builds are universal.
 - [Changelog](CHANGELOG.md): what changed in each release.
 - [Contributing](CONTRIBUTING.md): building, testing and reporting issues.
 - [Security](SECURITY.md): what Pensieve touches on your Mac, and how to report a vulnerability.
-- [How Pensieve is built](docs/HOW-PENSIEVE-IS-BUILT.md): frozen criteria, checks proven both ways, and review by a second AI model.
+- [How Pensieve is built](docs/HOW-PENSIEVE-IS-BUILT.md): issues are built and reviewed by agents from different model families and landed by a script after their checks pass.
 
 ## License
 
