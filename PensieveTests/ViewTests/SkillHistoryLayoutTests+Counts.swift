@@ -66,7 +66,6 @@ extension SkillHistoryLayoutTests {
         let host = makeHost(try countFixture(), height: 1800)
         defer { host.window.close() }
         host.window.styleMask = [.titled, .closable]
-        NSApp.activate(ignoringOtherApps: true)
         host.window.makeKeyAndOrderFront(nil)
 
         let initial = try await settledDots(

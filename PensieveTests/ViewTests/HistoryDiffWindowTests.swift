@@ -189,7 +189,6 @@ private final class HistoryDiffHost {
             .modelContainer(fixture.container))
         main.contentView = historyHost
         changes.contentView = NSHostingView(rootView: AnyView(routing.window.modelContainer(fixture.container)))
-        NSApp.activate(ignoringOtherApps: true)
         main.makeKeyAndOrderFront(nil)
     }
 
