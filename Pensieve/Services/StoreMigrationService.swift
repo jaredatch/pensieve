@@ -70,9 +70,18 @@ struct StoreMigrationService: StoreMigrationServiceProtocol {
                 "Migration backfilled rows but saving the local store failed: \(error.localizedDescription)")
         }
 
-        // Baseline manifest — idempotent whole-tree write from the now-backfilled SwiftData.
+        // Baseline manifest — idempotent whole-tree write from the now-backfilled SwiftData,
+        // routed through the guarded publication snapshot so startup never overwrites another
+        // Mac's same-named record or settles owed deletions.
         do {
-            try manifestService.write(manifestService.snapshot(from: context), toRoot: root)
+            let snapshot = try StoreIngestState.snapshotForPublication(
+                using: manifestService,
+                context: context,
+                root: root,
+                guardingPendingRenames: true,
+                preservingOwedDeletions: true
+            )
+            try manifestService.write(snapshot, toRoot: root)
             result.manifestWritten = true
         } catch {
             result.warnings.append("Failed to write the baseline manifest: \(error.localizedDescription)")

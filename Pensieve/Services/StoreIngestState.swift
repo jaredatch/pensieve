@@ -163,47 +163,37 @@ final class StoreIngestState {
         return preservedPeers
     }
 
-    /// The four whole-row writers share this boundary. A collision's last observed durable
-    /// overlay belongs to the peer even while the window's row contains this Mac's typed values.
+    /// Whole-row writers share this boundary. A collision's last observed durable overlay belongs to
+    /// the peer even while the window's row contains this Mac's typed values. Startup's rewrite also
+    /// keeps disk's value for every field a registered retirement or deletion still owes.
     static func snapshotForPublication(using manifest: ManifestSnapshotting, context: ModelContext,
-                                       root: String, guardingPendingRenames: Bool = false) throws -> ManifestSnapshot {
+                                       root: String, guardingPendingRenames: Bool = false,
+                                       preservingOwedDeletions: Bool = false) throws -> ManifestSnapshot {
         var snapshot = try manifest.snapshot(from: context)
         let local = snapshot
-        let state = shared(for: context.container)
-        state.lock.lock()
-        let projections = state.refused.map(\.projection)
-        let renames = guardingPendingRenames ? state.edits.map(\.change).filter {
-            if case .renameSkill = $0 { return true }
-            return false
-        } : []
-        let queuedCreates = state.edits.compactMap { edit -> SkillOverlay? in
-            guard case .createSkill(let overlay) = edit.change else { return nil }
-            return overlay
-        }
-        let holds = Array(state.renameHolds.values)
-        let preserved = state.preservedPeers
-        state.lock.unlock()
-        // A queued or failed create may meet a peer for the first time during a rebuild or a whole-row
-        // write. Probe identity here too; HEAD can be current and the queue need not run again.
-        let creates = queuedCreates + projections.flatMap(\.createdSkills)
-        let needsDisk = !preserved.isEmpty || !creates.isEmpty || !renames.isEmpty || !holds.isEmpty
+        let guards = shared(for: context.container).publicationGuards(guardingPendingRenames: guardingPendingRenames)
+        let creates = guards.queuedCreates + guards.projections.flatMap(\.createdSkills)
+        let owesDeletions = preservingOwedDeletions && guards.projections.contains(where: hasOwedDeletionFields)
+        let needsDisk = !guards.preserved.isEmpty || !creates.isEmpty || !guards.renames.isEmpty
+            || !guards.holds.isEmpty || owesDeletions
         let disk = needsDisk ? try manifest.read(fromRoot: root) : nil
         let known = creates + (disk?.skills ?? [])
-        for projection in projections {
+        for projection in guards.projections {
             projection.intentMove?.apply(to: &snapshot, durable: disk ?? local, local: local, knownCreates: known)
         }
         for peer in disk?.skills ?? [] {
             let collision = creates.contains { $0.slug == peer.slug && !ManifestService.sameCreation($0, peer) }
-            guard preserved.contains(peer.slug) || collision else { continue }
+            guard guards.preserved.contains(peer.slug) || collision else { continue }
             snapshot.skills.removeAll { $0.slug == peer.slug }
             snapshot.skills.append(peer)
         }
         if let disk {
-            preserveRenameHolds(holds, from: disk, local: local, in: &snapshot)
-            for change in renames {
+            preserveRenameHolds(guards.holds, from: disk, local: local, in: &snapshot)
+            for change in guards.renames {
                 guard let rename = change.refusedRename(in: disk) else { continue }
                 keepRenameRecords(from: disk, old: rename.old, new: rename.new, in: &snapshot)
             }
+            if owesDeletions { preserveOwedDeletions(guards.projections, from: disk, in: &snapshot) }
         }
         return snapshot
     }
@@ -291,6 +281,24 @@ final class StoreIngestState {
 }
 
 extension StoreIngestState {
+    private struct PublicationGuards {
+        let projections: [RefusedManifestProjection]; let renames: [ManifestChange]
+        let queuedCreates: [SkillOverlay]; let holds: [RenameHold]; let preserved: Set<String>
+    }
+
+    private func publicationGuards(guardingPendingRenames: Bool) -> PublicationGuards {
+        lock.lock()
+        defer { lock.unlock() }
+        let renames = guardingPendingRenames ? edits.map(\.change).filter {
+            if case .renameSkill = $0 { return true }; return false
+        } : []
+        let queuedCreates = edits.compactMap { edit -> SkillOverlay? in
+            if case .createSkill(let overlay) = edit.change { return overlay }; return nil
+        }
+        return PublicationGuards(projections: refused.map(\.projection), renames: renames,
+            queuedCreates: queuedCreates, holds: Array(renameHolds.values), preserved: preservedPeers)
+    }
+
     /// Writers reserve the rollback name and refuse deployment edits to the moved row until settlement.
     var pendingSkillRenames: [(old: String, new: String)] {
         lock.lock()
@@ -298,6 +306,72 @@ extension StoreIngestState {
         return edits.compactMap {
             guard case .renameSkill(let old, let new, _) = $0.change else { return nil }
             return (old, new)
+        }
+    }
+
+    private static func hasOwedDeletionFields(_ projection: RefusedManifestProjection) -> Bool {
+        projection.fields.contains {
+            switch $0 {
+            case .intent, .change(.categorySkill(_, _, false)), .change(.retireSkill),
+                 .change(.retireLocalSkill), .change(.deleteSkill): return true
+            default: return false
+            }
+        }
+    }
+
+    private static func preserveOwedDeletions(_ projections: [RefusedManifestProjection],
+                                              from disk: ManifestSnapshot, in snapshot: inout ManifestSnapshot) {
+        for projection in projections {
+            for field in projection.fields {
+                switch field {
+                case .change(.categorySkill(let name, let slug, false)):
+                    preserveOwedMembership(name: name, slug: slug, in: projection, from: disk, into: &snapshot)
+                case .intent(let intent): preserveOwedIntents(matching: { $0 == intent }, from: disk, into: &snapshot)
+                case .change(.retireSkill(let slug)): preserveOwedRetire(slug: slug, from: disk, into: &snapshot)
+                case .change(.retireLocalSkill(let slug, let machine)):
+                    preserveOwedIntents(matching: { $0.skillSlug == slug && $0.machineID == machine },
+                                        from: disk, into: &snapshot)
+                case .change(.deleteSkill(let slug)):
+                    if let diskSkill = disk.skills.first(where: { $0.slug == slug }) {
+                        snapshot.skills.removeAll { $0.slug == slug }; snapshot.skills.append(diskSkill)
+                    }
+                default: break
+                }
+            }
+        }
+    }
+
+    private static func preserveOwedMembership(name: String, slug: String, in projection: RefusedManifestProjection,
+                                               from disk: ManifestSnapshot, into snapshot: inout ManifestSnapshot) {
+        let resolved = projection.resolveCategory(for: name, in: disk)
+        guard !resolved.isUndecided, let target = resolved.name,
+              let diskCategory = disk.categories.first(where: { $0.name == target }) else { return }
+        if diskCategory.skillSlugs.contains(slug) { ensureMembership(slug, in: diskCategory, of: &snapshot) } else {
+            ManifestChange.categorySkill(target, slug, false).apply(to: &snapshot)
+        }
+    }
+
+    private static func preserveOwedRetire(slug: String, from disk: ManifestSnapshot, into snapshot: inout ManifestSnapshot) {
+        for index in snapshot.categories.indices { snapshot.categories[index].skillSlugs.removeAll { $0 == slug } }
+        for category in disk.categories where category.skillSlugs.contains(slug) {
+            ensureMembership(slug, in: category, of: &snapshot)
+        }
+        preserveOwedIntents(matching: { $0.skillSlug == slug }, from: disk, into: &snapshot)
+    }
+
+    private static func preserveOwedIntents(matching match: (DeployIntentRecord) -> Bool,
+                                            from disk: ManifestSnapshot, into snapshot: inout ManifestSnapshot) {
+        snapshot.deployIntents.removeAll(where: match)
+        snapshot.deployIntents += disk.deployIntents.filter { match($0) && !snapshot.deployIntents.contains($0) }
+    }
+
+    private static func ensureMembership(_ slug: String, in diskCategory: CategoryRecord,
+                                         of snapshot: inout ManifestSnapshot) {
+        if let index = snapshot.categories.firstIndex(where: { $0.name == diskCategory.name }) {
+            if !snapshot.categories[index].skillSlugs.contains(slug) { snapshot.categories[index].skillSlugs.append(slug) }
+        } else {
+            snapshot.categories.append(CategoryRecord(name: diskCategory.name,
+                projectKeys: diskCategory.projectKeys, skillSlugs: [slug]))
         }
     }
 }
