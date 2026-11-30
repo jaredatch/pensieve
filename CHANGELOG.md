@@ -7,7 +7,6 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
 ### Added
 
 - Rename a skill from More › Rename… or File › Rename Skill…. Pensieve moves its folder and updates deployments, categories and sync records together.
-
 - The `pensieve` command can list, install, update, deploy and remove skills, manage projects, and sync through the app. Homebrew installs it automatically; other installs have an Install… button in Settings › General › Command Line. `pensieve doctor` checks the setup and gives hints for failed checks.
 - Add the bundled `pensieve` skill from Settings to teach agents how to use the command. Updates preserve your edits unless you choose Replace….
 - Pensieve is open source. The code lives at [github.com/jaredatch/pensieve](https://github.com/jaredatch/pensieve), and that's the place to report a bug or ask for something.
@@ -15,11 +14,10 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
 - Overview warns when a deployed skill's instructions are near or over one shared budget, set to 5,000 tokens by default.
 - Overview also warns about known agent limits, like a name too long for Codex or an always-on Cursor rule that loads into every chat.
 - About Pensieve now credits the open-source code Pensieve ships with, and shows each project's license.
-- View Changes opens its own window. It lists every file an update would change, with lines added and removed, and shows each one as an inline diff. Open it from a skill's update banner or from any row in the Updates sheet. Invisible characters show up as visible marks, so nothing can hide in a diff.
+- View Changes opens its own window. It shows the files an update would change, with lines added and removed and inline diffs, and gives a plain notice when a file can't be shown (such as a binary or oversized file) or when the preview is incomplete so you can view the rest on GitHub. Open it from a skill's update banner, a waiting row in the Updates sheet, or History's View Diff and View Edits. Invisible characters show up as visible marks so nothing can hide in a diff, and the file list starts closed for a single changed file and keeps your choice until another set of changes loads. Comparisons stay open when you leave History and tell you when your copy has changed since they were read.
 - You can edit a skill's whole `SKILL.md` in Content › Source now, frontmatter included. Before it saves a changed header, Pensieve checks that the header still reads as YAML, still has a name and a description, and keeps the skill's name. If not, nothing is written and the header says why.
 - Source colors a skill's frontmatter as YAML.
-- Nested metadata in Content › Rendered shows as small tables, with keys above values and lists across one row. Large, deeply nested or cramped entries keep their YAML text.
-- Rendered shows a skill's frontmatter as a table of keys and values above the text. Values show as plain text, with invisible characters marked.
+- Content › Rendered shows a skill's frontmatter as a table of keys and values above the text, with plain text values and invisible characters marked. Nested metadata shows as small tables, with keys above values and lists across one row, while large, deeply nested or cramped entries keep their YAML text.
 
 ### Removed
 
@@ -27,30 +25,21 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
 
 ### Changed
 
-- View Changes has tighter file rows and line-number gutters, an aligned title and smaller toolbar buttons. Its file list starts closed for a single changed file and keeps your choice until another set of changes loads.
-
-- Rendered Markdown has unstriped tables, lighter code backgrounds, darker block quotes and code blocks that hide their scroll bars. A soft fade at the right edge marks hidden code in Content and the version preview opened while resolving a sync conflict. The fade narrows as you scroll and disappears when the last character is visible.
-
-- History’s View Diff and View Edits now open the View Changes window. Comparisons stay open when you leave History and tell you when your copy has changed since they were read.
-
+- Rendered skills now look like GitHub's Markdown, at a size that fits the window, with unstriped tables, light code backgrounds, muted block quotes and code blocks that hide their scroll bars. A soft fade at the right edge marks hidden code in Content and the version preview opened while resolving a sync conflict. The fade narrows as you scroll and disappears when the last character is visible.
 - Import, category headers, Platform Paths and delete questions now name only agents found on this Mac. The delete question also correctly describes removing Cursor rules deployed from this Mac.
-
-- Click Sync failed to see why and retry. Settings › Sync also shows the error. Sync failures now use plain sentences with advice on what to do next, and the sync log keeps git’s output with sync credentials removed.
-
+- Settings › Platforms replaces the per-agent Token Budgets with one Skill Size budget, set to 5,000 tokens by default. If you had customized your Claude Code budget to something other than the old 2,500-token default, Pensieve carries it over; old Grok and Cursor budgets aren't carried over.
+- Click Sync failed to see why and retry. Settings › Sync also shows the error. Sync failures now use plain sentences with advice on what to do next; when Pensieve can't undo an interrupted sync and isn't asking you to move a folder out of the way, the message points you to the log in Terminal with `pensieve log` (or the bundled helper's path if the command isn't installed). The sync log keeps git's output with sync credentials removed, including failures while loading or resolving sync conflicts, except for a busy sync or a choice Pensieve turns down while you're picking.
 - History for a GitHub skill downloads only that skill's files, so large repositories load far faster.
-
 - A damaged synced library now keeps your edits waiting and offers an explicit repair. Choose Repair in the sidebar, then confirm replacing the damaged file with this Mac's library. A readable file pulled from another Mac also lets the waiting edits save.
-
 - HTTPS sync ignores git credential helpers and other askpass programs. If you relied on one, add an access token in Settings › Sync. You can replace a refused or expired token there, even while a conflict is open.
 - Pensieve's access token now goes only to your sync remote's own host over HTTPS. A remote that redirects somewhere else gets no token, so Connect now uses `github.com` when you enter `www.github.com`. If your sync remote already starts with `https://www.github.com/`, disconnect and connect again.
 - The app is about half its old size, with crash symbols saved separately for troubleshooting.
 - The Projects list now shows projects from your other Macs too.
 - A GitHub link to a folder of skills now lists the skills in it, the same as a link to the whole repository.
 - Local import now brings scripts, references, assets and nested folders along with each skill, preserving executable bits. It keeps `.env.example`, `.env.sample` and `.env.template` files, and skips secret environment files, virtualenvs, `node_modules`, other dot-entries, links and special files with notices grouped by reason. Files changed during import are left out; names that differ only by case fail that skill. A lone `Skill.md` or `skill.md` imports as prepared `SKILL.md`. Contents of skipped folders do not count toward the 1,000-entry or 64 MiB limits; skills over 64 folder levels deep also fail, while other selections continue.
-- The Updates sheet is simpler: one row per skill, with its old and new commit and a View Changes button. A skill you've edited locally gets a "Replace my local edits" checkbox, and Update leaves it alone until you check it.
+- The Updates sheet is simpler: one row per skill, with its old and new commit and a View Changes button. A skill you've edited locally gets a warning and a "Replace my local edits" checkbox, and Update leaves it alone until you check it. Once a skill updates, a green checkmark and "Updated" replace View Changes, the warning about replacing your edits goes away, and Cancel becomes Close after the first successful update.
 - If a project folder is missing or unreadable when you delete a skill or remove the project, Pensieve remembers the cleanup on this Mac. Once the folder is reachable, a later launch or sync that brings changes removes its links and rules unless a current project still requests them.
 - Removing a project now affects only this Mac. It stays in its categories, so your other Macs keep their category deploys. Add the same project again and its category skills return at the next launch or sync that brings changes.
-- Rendered skills now look like GitHub's Markdown, at a size that fits the window.
 - History now shows the latest 10 commits for an installed skill and 10 saved versions for a skill you wrote before offering to show older ones.
 - Pensieve now needs macOS 26 or later.
 - Running `pensieve-daemon` with no command now shows its help instead of syncing; `pensieve-daemon run` still syncs.
@@ -64,39 +53,27 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
 
 ### Fixed
 
+- View Changes now lets you review the commit Pensieve checked even after the author pushes another commit to the repository, instead of failing because the branch moved. If that commit is no longer available, it says so and offers Re-check.
 - Update installs the commit you reviewed when it is still on the tracked branch or tag. If the author removed it from that history, Update refuses and asks you to Re-check. If Pensieve cannot confirm the history, it says so and installs nothing.
-
-- After a skill updates in the Updates sheet, a green checkmark and “Updated” replace View Changes. The sheet’s Cancel button becomes Close after the first successful update.
-
 - After a delete or rename syncs from another Mac, Pensieve removes old recorded project links and managed rules. Your rewritten rules and links to live skills stay; unavailable folders are retried at launch or after a sync that brings changes. After a rename on another Mac, the old link or managed rule for a skill you deployed on this Mac without a shared setting to keep it deployed is removed here under the same rules and is not recreated under the new name. The first start after updating also clears leftover links and managed rules from earlier deletes and renames; if a rule was committed to a shared repository, git shows it as deleted.
-
+- When that cleanup removes a deployment from a project on this Mac without a shared identity, Pensieve shows an alert ("Pensieve removed deployments from this Mac") naming the old skill folder, the project, its path and the agents, and notes that you can deploy it again if you still want it there.
 - When two Macs create a skill with the same folder name before syncing, Pensieve keeps your tags and scope in the window and asks you to rename the second skill. Renaming or deleting it leaves the other Mac's record alone, even after you quit and reopen Pensieve.
-
 - Finder metadata in the synced library no longer triggers a false damage warning or blocks a repair from another Mac.
 - Sync can pull a repaired library file from another Mac when the damage is already committed and this Mac has no pending file changes. Waiting edits then save, and the repair offer closes.
-
-- A queued library edit retries when another tool commits to the library during its save, instead of being undone.
-
+- When another tool commits to the library before Pensieve writes a queued edit, Pensieve retries the save instead of undoing the edit. If another tool commits at the moment Pensieve writes the edit, the edit is saved, the message says so, and Pensieve reads the library again before your next change.
 - Installs and imports work when your library folder is a symbolic link, including a link to another volume.
-
 - Saving to a library kept in a linked git worktree, or in a repository made with `--separate-git-dir`, no longer rereads the whole library first when nothing changed.
 - Changes another tool leaves uncommitted in your library now show up after sync commits them, instead of being skipped by the next import, deploy change or save.
 - If sync can't sign in while it checks your other Macs for a fixed library file, the damage message now says how to fix the sign-in in Settings › Sync, so you don't replace the file when the problem is your access token.
 - Connecting sync refuses a library whose `skills` folder is a link or isn't a folder, and names the folder, before it changes anything.
-- When another tool commits to the library while an edit saves, the message now says the edit was saved.
-
 - If saving a new project fails, Pensieve cleans up its new identity marker when it can. Retrying reuses any marker left behind, and simultaneous adds share one registration.
-
 - Importing, deploying, installing or updating skills, removing a project and saving edits now keep category changes pulled by another process, even before the app’s next sync.
-
 - An interrupted conflict resolution preserves untracked files that block a later abort and explains how to move the folder before retrying. Conflicted parents and children must choose the same Mac.
-
 - File/folder conflicts use the original filenames on both sides. Incompatible parent and child choices now explain the mismatch, and failed recovery keeps the original refusal visible.
 - Sync protects excluded files created during preparation, even when there is nothing to commit. Skill saves preserve file permissions, and cleanup failures no longer block saves or sync.
 - Temporary files left by an interrupted skill save or sync no longer enter the next sync. Sync also preserves folders placed at its control-file paths and refuses existing links there.
 - Sync avoids duplicate staging work and unnecessary Git commands, and leaves unchanged rule files alone. It rechecks excluded files immediately before pulling.
 - Keeping This Mac during a sync conflict can now replace the other Mac's folder with your file or link when the folder holds only unchanged synced entries.
-
 - If sync can't update this Mac's library, it now stops before pushing and retries from the pulled files, so stale local categories can't undo another Mac's additions or deletions. Import, deploy and project removal catch the library up first, and ask you to try again if they can't.
 - Old sync settings can no longer hide new skills, a skill’s `SKILL.md`, or Pensieve’s own files. The next sync drops those settings and keeps the ones that stay inside a skill’s folder. If a nested repository conflicts at a skill root, the sheet explains which version you can choose or names the path to resolve in git.
 - Literal `*` and `&` in frontmatter now work in Source edits, the Rendered table, import and migration. Values like `allowed-tools: Bash(npm run *)` no longer get mistaken for YAML anchors or aliases.
@@ -109,6 +86,8 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
 - If you quit while Pensieve is still saving a change or in the middle of a sync step, it waits for that work. If it takes more than a few seconds, you can keep waiting or quit anyway, and the question keeps up as work finishes or starts.
 - Category and tag edits made during a sync wait for it to finish, then save, and the window stays responsive in the meantime. If the wait runs past a few seconds, the sync footer says so.
 - When a skill is deleted but the sync record can't be updated, the warning names that skill, even if you've deleted another one since.
+- If Pensieve quits or fails to update the sync record when you delete a skill, it remembers the waiting deletion across restarts so the deleted skill's categories and deployment requests stay removed, even if you rename a category in the meantime (adding the skill back to a category on purpose still takes effect once that edit saves). If you create a replacement skill under the same name on this Mac before quitting, the cleanup still finishes for the old skill while keeping your new skill's tags and categories. If a different skill with that name arrives from another Mac, Pensieve leaves its categories and deployment requests alone.
+- Deleting the selected skill no longer crashes Pensieve as the confirmation closes.
 - Path checks now recognize filesystem separators beside combining marks, joiners, emoji modifiers, tag characters and names ending in Prepend characters. Sync refuses escaping links while existing accented skill names and decomposed link targets keep working.
 - A connected store with no branch now says why it can't sync, instead of showing an old sync time. When git starts working again, sync catches up promptly; with background sync off, it retries your failed Sync Now once.
 - Sync now keeps every file in a skill exactly as it is. Line endings, executable bits and files a skill's own `.gitignore` hides all come through unchanged. It still leaves out `.env` files (except `.env.example`, `.env.sample` and `.env.template`), `node_modules`, `.env` and `.venv` folders, and `.DS_Store`.
