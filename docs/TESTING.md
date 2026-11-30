@@ -1,6 +1,6 @@
 # TESTING.md — Pensieve test strategy
 
-How work is verified. The stronger and faster these checks, the longer an agent can run unattended. Stack commands live in the `macos-swift` module and the `script/` wrappers (PLAN-01); this file is the *strategy*.
+How work is verified. The stronger and faster these checks, the longer an agent can run unattended. Build and test commands live in the `script/` wrappers (see `CONTRIBUTING.md`); this file is the *strategy*.
 
 ## 1. The test hierarchy
 

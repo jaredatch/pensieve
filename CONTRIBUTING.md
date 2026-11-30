@@ -29,18 +29,9 @@ script/lint.sh                       # SwiftLint in strict mode
 
 ## Committing
 
-There are no hooks to install. Run `script/public-hygiene.sh --tree` before committing. The public hygiene guard refuses personal details and references to private records, including home paths, real email addresses, private hostnames, and internal decision numbers. It also checks image locations. Refusals name the rule, file and line. The maintainer keeps an additional private list of personal names and hosts; a clone without that list cannot check those terms.
+You don't need to install any git hooks in a fresh clone. Run `script/public-hygiene.sh --tree` before committing. The public hygiene guard refuses personal details and references to private records, including home paths, real email addresses, private hostnames, and internal decision numbers. It also checks image locations. Refusals name the rule, file, and line. The maintainer keeps an additional private list of personal names and hosts; a clone without that list cannot check those terms.
 
-The reader checks for leaks, and CI scans pushed commits after the push to master. Slipway installs no commit-time project check or pre-push hygiene batch.
-
-If your clone ran the old hook installer, remove its local configuration:
-
-```sh
-case "$(git config core.hooksPath)" in script/hooks|../script/hooks) git config --unset core.hooksPath ;; esac
-git config --remove-section merge.execplan-log
-```
-
-Delete the `merge=execplan-log` line from `info/attributes` in the common Git directory (`git rev-parse --git-common-dir`). Apply the same cleanup in any repository the installer wired alongside this one. These commands remove local settings; a setting that is already absent needs no cleanup.
+Slipway runs `script/public-hygiene.sh --tree` during its checks, and the reader checks for leaks too. On GitHub, the Public hygiene workflow scans pushed commits and the pushed tree on every branch and tag push, and the macOS CI workflow also scans pushed commits on `master` when it runs.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`. Stage files by name rather than with `git add -A`.
 

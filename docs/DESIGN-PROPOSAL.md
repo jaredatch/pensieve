@@ -193,7 +193,7 @@ Based on macOS actual point sizes:
 
 The editor is where users spend the most time. Its values are MarkEdit's, measured on 2026-09-16 and set in the CodeMirror theme (`webeditor/src/editor.mjs`, the WebKit bridge — never `TextEditor`): 12 px monospace on an 18 px line (1.5×), a 28 px gutter of right-aligned numbers with the content at 40, 12 px of padding above and below the text, a full-width caret-line band the appearance colors, and hanging indents so a wrapped list item continues under its text. Headings step up — 17, 15, and 13 px on 24, 22, and 20 px lines — in the heading blue; the rest of the palette is the masters'.
 
-**File-row-blends-with-content pattern (iA Writer):** The Content tab's file row and editor share the detail background, with one separator between them. The controls read as part of the content rather than a second toolbar.
+**File-row-blends-with-content pattern (iA Writer):** The Content tab's file row and editor share the detail background, with no separator rule and equal 16 pt spacing above and below the file row. The controls read as part of the content rather than a second toolbar.
 
 ---
 
@@ -231,7 +231,7 @@ VStack(alignment: .leading, spacing: 3) {   // Mail's measured line gap (custom 
 VStack(spacing: 0) {
     SkillDetailHeader(...)                     // lg margins, md below
     DetailTabBar(...)                          // 31 pt, a hairline along its bottom
-    // Overview: a ScrollView with lg margins and xxl between its groups; Deployments: the grouped Form's own spacing
+    // Overview: a ScrollView with lg margins and xxl between its groups; Deployments: full-width Settings-style group boxes from custom primitives
 }
 ```
 
@@ -273,12 +273,12 @@ Note: `Capsule()` is still used for pill-shaped badges — these tokens are for 
 
 **Implementation notes:**
 - Use one title-case row per `SidebarSection`, with no extra section headers.
-- Use the SF Symbols: `tray`, `folder`, `square.stack`, `square.grid.2x2`, `tag`, and `display`. Every one is an outline glyph of uniform stroke weight, which is the Finder convention: the icon and its label dim together in an inactive window. Filled variants (`tray.full`, `desktopcomputer`, `rectangle.3.group`) stay darker than the text next to them when the window loses focus and read as a second, heavier tone; don't use them. The content column's rows carry no icon (§2, Mail's anatomy); the same symbols name each entity only in the lists' empty states, and Skills' empty states use `doc.text` and `sparkles`.
-- **The sidebar is an AppKit source list.** It uses `NSOutlineView` with `style = .sourceList` and `rowSizeStyle = .default`. AppKit owns the emphasized selection, which appears only while the outline is the focused view of the key window; the unemphasized pill with an accent-tinted icon and title, including in inactive windows; and the row height, icon size, and text size, which follow the Sidebar icon size setting. The count badge is the one custom element: trailing, secondary, hidden at zero, white while emphasized, and never receives the unemphasized accent tint. This is OS-provided source-list behavior verified on macOS 26. Where a SwiftUI wrapper visibly diverges from the tier-1 pattern, use the AppKit control the pattern is made of.
+- Use the SF Symbols: `tray`, `folder`, `square.stack`, `tag`, and `display`. Every one is an outline glyph of uniform stroke weight, which is the Finder convention: the icon and its label dim together in an inactive window. Filled variants (`tray.full`, `desktopcomputer`, `rectangle.3.group`) stay darker than the text next to them when the window loses focus and read as a second, heavier tone; don't use them. List rows carry no leading icon (§2, Mail's anatomy; a Skills row can show a trailing conflict, update, or GitHub glyph), and `EmptyStateView` has none (§6).
+- **The sidebar is an AppKit source list.** It uses `NSOutlineView` with `style = .sourceList` and `rowSizeStyle = .default`. AppKit owns the emphasized selection, which appears only while the outline is the focused view of the key window; the unemphasized pill with an accent-tinted icon and title, including in inactive windows; and the row height, icon size, and text size, which follow the Sidebar icon size setting. Each row renders its monochrome symbol and title, with counts shown in the middle column's subtitle and list rows. This is OS-provided source-list behavior verified on macOS 26. Where a SwiftUI wrapper visibly diverges from the tier-1 pattern, use the AppKit control the pattern is made of.
 - **Monochrome SF Symbols only** (Nova pattern) — no colored icons in the sidebar. Color is reserved for content.
 - Let the system handle sidebar vibrancy — use only semantic colors. Never hardcode colors in the sidebar or vibrancy breaks.
 - Keep the system row height and spacing.
-- **Column width:** `.navigationSplitViewColumnWidth(min: 160, ideal: 200, max: 260)`
+- **Column width:** `.navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 260)`
 
 ### 2. List Row (Mail's anatomy)
 
@@ -289,12 +289,12 @@ Every middle-column list uses the same `ListRowView`, fed by its section's pure 
 Mail's measured metrics take precedence over the 4pt grid for this control. The row uses a 3pt line gap and 5pt vertical padding. It has no leading icon and no status dot. The glyph slot shows, in order of precedence, the orange conflict triangle, the accent update-available glyph, or the label-color GitHub mark.
 
 ```
-Section     Line 1 (bold)          Trailing                    Line 2 (primary)                 Line 3 (secondary)
-Skills      name                   [conflict|update|mark] date  deploy summary on this Mac     description
-Projects    name                   "N skills" / unavailable    path, tilde-abbreviated, middle  git remote / marker / pending
-Categories  name                   "N projects · M skills"     member project names             assigned skill names
-Tags        tag                    "N skills"                  carrying skill names             —
-Machines    name [+ " (This Mac)"] last published              detected agents                  "N user-wide skills · M project deploys"
+Section     Line 1 (bold)          Trailing                    Line 2 (primary)                           Line 3 (secondary)
+Skills      name                   [conflict|update|mark] date  deploy summary on this Mac                description
+Projects    name                   "N skills" / unavailable    path (local) or "On <Mac names>" (remote)  git remote / marker / pending / unknown
+Categories  name                   "N projects · M skills"     member project names                       assigned skill names
+Tags        tag                    "N skills"                  carrying skill names                       —
+Machines    name [+ " (This Mac)"] last published              detected agents                            "N skills for every project · M for one project"
 ```
 
 The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280, max: 360)`. Paths truncate in the middle; other lines truncate at the tail.
@@ -310,7 +310,7 @@ The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280
 │  [+ ▾]                         [⋯]      [Search]   │
 ├─────────────────────────────────────────────────────┤
 │                                                     │
-│  stop-slop                                          │  ← .title2, bold
+│  stop-slop                                          │  ← DesignTokens.detailTitle (22 pt bold)
 │  ⑂ owner/repo · main                                │  ← provenance
 │  Remove predictable patterns from AI-written prose… │  ← two lines + more
 │  swift  writing                                     │  ← tags
@@ -324,7 +324,7 @@ The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280
 ```
 
 **Key changes:**
-1. **Title prominence.** The skill name uses `.title2` at bold weight, the largest text in the detail.
+1. **Title prominence.** The skill name uses `DesignTokens.detailTitle` (22 pt bold), the largest text in the detail.
 
 2. **Provenance stays quiet.** A linked skill shows the git-branch mark, `owner/repo`, and its tracked ref on one line. An authored skill has no provenance line.
 
@@ -353,12 +353,13 @@ The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280
 
 **Reference app:** System Settings (grouped form, compact switch rows)
 
-Deployments uses a grouped `Form` with two sections:
+Deployments uses a `VStack` of full-width Settings-style group boxes built from custom primitives (so the boxes share the detail column's 16 pt edges):
 
 - **This Mac** lists each installed agent with its 20 pt brand tile, name, and mini switch. A switch deploys the skill to every project on this Mac through that agent's machine-level location.
-- **Projects** lists every registered project as a disclosure row. Opening one shows only the agents that support project deploys, with a switch for each. The footer opens Add Project.
+- **Other Macs** each get their own section (when they have published state) with agent switches that write deploy intent for that Mac's next sync.
+- **Projects** lists registered local projects alongside remote projects published by other Macs as disclosure rows. Opening one shows the project-capable agents with a switch for each. The footer opens Add Project.
 
-If an agent is on for This Mac, its switch under every project is on and disabled with `On for every project on this Mac`. Turning off the This Mac switch reveals each project's own state again. A collapsed project row shows the marks for its active agents, or `Not deployed` when none are active.
+A whole-Mac deploy turns that agent's switch on and disabled under that Mac's projects (`On for every project on this Mac` for local projects, or `On for every project on <Mac>` for remote projects); turning off the Mac's switch reveals each project's own state again. On another Mac, a published deploy with no standing intent also reads on and disabled with `Turned on from <Mac>`. A collapsed project row shows the marks for its active agents, or `Not deployed` when none are active.
 
 Brand tiles are 20 × 20 pt with a 5 pt radius, the mark at 12 pt, and an 8 % inside hairline. Brand-tile colors are the single exception to semantic-only chrome. They identify the agents: Claude Code terracotta, OpenClaw red, Codex white, Cursor and Grok black, and Hermes on system gray.
 
@@ -424,29 +425,7 @@ Motion should aid comprehension, not decorate. Every animation answers "where di
 
 ### Deploy Feedback
 
-When a user clicks Deploy, the action should feel *real*. A silent status change is unsatisfying. Add a brief confirmation animation:
-
-```swift
-// Deploy success feedback
-withAnimation(.easeOut(duration: 0.3)) {
-    deployState = .deployed
-}
-
-// The status dot scales up briefly, then settles
-Circle()
-    .fill(Color.green)
-    .frame(width: 8, height: 8)
-    .scaleEffect(justDeployed ? 1.5 : 1.0)
-    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: justDeployed)
-```
-
-After deploy completes:
-1. Status dot pulses from 1.0 → 1.5 → 1.0 scale (spring, ~300ms)
-2. Status text changes from "Not connected" → "Linked" / "Compiled"
-3. Button changes from "Deploy" → "Remove"
-4. `justDeployed` resets to `false` after 600ms via `DispatchQueue.main.asyncAfter`
-
-This is the Things 3 principle: small, satisfying confirmation that the action worked. Not flashy. Just real.
+Deployment controls in the Deployments tab use native mini switches (`Toggle` with `.toggleStyle(.switch)` and `.controlSize(.mini)`), so macOS supplies the toggle transition directly. Collapsed project rows update their agent mark strip immediately after a change.
 
 ### What NOT to Animate
 
@@ -481,7 +460,7 @@ Default window size: 1280 × 850.
 ```swift
 NavigationSplitView(columnVisibility: $columnVisibility) {
     SidebarView()
-          .navigationSplitViewColumnWidth(min: 160, ideal: 200, max: 260)
+          .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 260)
 } content: {
     SkillListView()   // and every other section's list
           .navigationSplitViewColumnWidth(min: 220, ideal: 280, max: 360)
@@ -509,7 +488,7 @@ For implementation, these are the concrete values to use:
 
 ```swift
 // Detail header
-Text(skill.name).font(.title2.weight(.bold))
+Text(skill.name).font(DesignTokens.detailTitle)
 Text(skill.skillDescription).font(.body)
 
 // List row (ListRowView) — trailing text and lines 2 and 3 are optional per section
@@ -520,7 +499,6 @@ if let line3 = model.line3 { Text(line3).font(.subheadline).foregroundStyle(.sec
 
 // Section headers
 Text("Source").font(.headline)
-Text("LIBRARY").font(.subheadline).foregroundStyle(.secondary)   // 11pt (sidebar)
 ```
 
 The editor's type is set in `webeditor/src/editor.mjs`: 12 px monospace on an 18 px line, with a 28 px gutter.
@@ -574,15 +552,15 @@ Color.red                            // Error/destructive state
 | Warm dark mode (~rgb(30,30,30)) | Mimestream | Never use pure black; semantic colors handle this |
 | Opacity-based text layers (85/50/25/10%) | Mimestream | Use `.primary/.secondary/.tertiary/.quaternary` |
 | One bold per context | Things 3 | Only the row's title is bold in a list row, only the name in the detail header |
-| Tag hierarchy with counts in sidebar | Bear | Tags section shows tag + badge count |
+| Tag browsing with counts | Bear | Tags section lists each tag with its skill count in the middle column |
 | Content-forward detail view | 1Password | Title dominates, metadata subordinate, actions accessible |
 | 4/8pt spacing grid | Raycast | Every spacing value is a multiple of 4, except the Mail-measured list row (§2) |
 | Sections inside one pane as text tabs | — (no stock control) | Overview / Deployments / Content / History under one header; Overview default |
 | Editor metrics from a shipping Mac editor | MarkEdit | 12 px on 18 px lines, a 28 px gutter, the caret band (§4) |
-| Status dots for deploy state | Mimestream | Small colored dots instead of text-only status |
+| Native switches for deploy state | System Settings | Mini switches in the Deployments tab instead of custom status dots or buttons |
 | Empty states guide action | Things 3, Craft | Action buttons + keyboard shortcut hints in empty states |
 | System accent color everywhere | All of them | Never hardcode blue — use `Color.accentColor` |
-| Satisfying micro-interactions on actions | Things 3 | Deploy gets a spring-scale pulse on the status dot |
+| Native control feedback on actions | System Settings | Deployments tab toggles use native mini switches; collapsed project rows update their agent marks immediately |
 | Overview first, rendered content second | Bear, Craft | Start on the summary and render Content until source is requested; keep the reader's place across skills |
 | Trailing glyphs carry state, not leading icons | Mail | Rows have no leading icon; Skills reserve one trailing slot for conflict, update, or the GitHub mark |
 | "Well-organized workshop" aesthetic | Original (Pensieve-specific) | Orderly, capable, ready. Not playful, not clinical. |
