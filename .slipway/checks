@@ -1,0 +1,4 @@
+paths = PensieveTests/Fixtures/GitAgentFixture.swift PensieveTests/UtilitiesTests/GitAgentFixtureTests.swift docs/TESTING.md Pensieve.xcodeproj/project.pbxproj
+behavior = none
+check.killed = run bash -c 'grep -q GitAgentFixture docs/TESTING.md && ./script/test.sh --filter PensieveTests/GitAgentFixtureTests/testStopClearsTheAgentAndTimerAfterTheDriverWasKilled'
+check.frozen = run bash -c 'grep -q GitAgentFixture docs/TESTING.md && ./script/test.sh --filter PensieveTests/GitAgentFixtureTests/testStopReturnsWithinItsBoundWhenTheDriverIsFrozen'
