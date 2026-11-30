@@ -140,7 +140,6 @@ final class InstalledSkillHistoryHostTests: XCTestCase {
         window.contentView = container
         let fixture = InstalledHistoryHostFixture(window: window, container: container, host: host)
         fixture.mount()
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         return fixture
     }

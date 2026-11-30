@@ -206,7 +206,6 @@ final class AddProjectSheetHostTests: XCTestCase {
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
         container.addSubview(host)
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         host.layoutSubtreeIfNeeded()
         return window

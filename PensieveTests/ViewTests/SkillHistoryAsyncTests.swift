@@ -308,7 +308,6 @@ extension SkillHistoryAsyncTests {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         window.contentView = host
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         return (host, window)
     }

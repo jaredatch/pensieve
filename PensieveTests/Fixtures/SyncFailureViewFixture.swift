@@ -15,7 +15,6 @@ enum SyncFailureViewHost {
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         window.contentView = host
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         return window
     }

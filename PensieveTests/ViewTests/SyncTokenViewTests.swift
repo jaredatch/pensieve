@@ -34,7 +34,6 @@ final class SyncTokenViewTests: XCTestCase {
         window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.contentView = host
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         defer { probe.clear(); window.contentView = nil; window.close() }
         let button = try await probe.button(titled: saved ? "Replace…" : "Add…", in: host)

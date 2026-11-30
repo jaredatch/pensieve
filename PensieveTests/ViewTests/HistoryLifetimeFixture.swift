@@ -21,7 +21,6 @@ struct HistoryLifetimeFixture {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         window.contentView = NSHostingView(rootView: HistoryLifetimeHost(skill: skill, history: model, host: host))
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         return window
     }
