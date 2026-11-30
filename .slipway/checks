@@ -1,0 +1,8 @@
+paths = Pensieve/AppRuntime+Paths.swift Pensieve/AppRuntime+TestDefaults.swift PensieveTests/ViewModelTests/AppRuntimePathsTests.swift PensieveTests/ViewModelTests/AppRuntimePathsTests+Defaults.swift Pensieve.xcodeproj/project.pbxproj
+risk = Pensieve/AppRuntime+Paths.swift Pensieve/AppRuntime+TestDefaults.swift
+check.isolated = tests PensieveTests/AppRuntimePathsTests/testTestAppsOpenTogetherEachKeepTheirOwnPreferences
+check.nolitter = tests PensieveTests/AppRuntimePathsTests/testWhatATestAppSavesGoesToAThrowawayFileOutsideThePreferencesFolder
+check.lint = run bash -c '! grep -rq "com.jaredatch.pensieve.hermetic" Pensieve && ./script/lint.sh'
+mutation.isolated = .slipway/mutations/isolated.patch
+mutation.nolitter = .slipway/mutations/nolitter.patch
+mutation.lint = .slipway/mutations/lint.patch
