@@ -1,0 +1,2 @@
+paths = PensieveTests/ViewTests/SkillHistoryAsyncTests.swift PensieveTests/ViewTests/SkillHistoryAsyncTests+Click.swift
+behavior = none
