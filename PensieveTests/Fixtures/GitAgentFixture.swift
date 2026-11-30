@@ -355,9 +355,10 @@ private enum AgentDriverPOSIX {
         var capacity = 64
         var lastResult: [pid_t] = []
         for _ in 0..<4 {
+            // proc_listpgrppids takes a byte buffer size, but both calls return a pid_t count.
             let estimated = proc_listpgrppids(pgid, nil, 0)
             if estimated <= 0 { return lastResult }
-            let needed = Int(estimated) / MemoryLayout<pid_t>.stride + 16
+            let needed = Int(estimated) + 16
             capacity = max(capacity, needed)
             var buffer = [pid_t](repeating: 0, count: capacity)
             let byteCount = Int32(capacity * MemoryLayout<pid_t>.stride)
@@ -365,7 +366,7 @@ private enum AgentDriverPOSIX {
                 proc_listpgrppids(pgid, rawBuffer.baseAddress, byteCount)
             }
             if returned <= 0 { return lastResult }
-            let count = Int(returned) / MemoryLayout<pid_t>.stride
+            let count = min(Int(returned), capacity)
             lastResult = buffer.prefix(count).filter { $0 > 0 }
             if count < capacity {
                 return lastResult
