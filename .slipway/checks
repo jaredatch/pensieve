@@ -1,0 +1,2 @@
+paths = CONTRIBUTING.md docs/HOW-PENSIEVE-IS-BUILT.md docs/SPEC.md docs/DESIGN-PROPOSAL.md docs/CONVENTIONS.md docs/GLOSSARY.md docs/TESTING.md
+behavior = none
