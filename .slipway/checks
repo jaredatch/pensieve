@@ -1,0 +1,2 @@
+paths = PensieveTests/ViewTests/SkillPreviewLayoutTests.swift PensieveTests/ViewTests/SkillPreviewLayoutTests+HostedText.swift Pensieve.xcodeproj/project.pbxproj
+behavior = none
