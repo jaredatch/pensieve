@@ -1,0 +1,20 @@
+diff --git a/Pensieve/Services/StoreIngestState.swift b/Pensieve/Services/StoreIngestState.swift
+index 300b093f..2c7a2998 100644
+--- a/Pensieve/Services/StoreIngestState.swift
++++ b/Pensieve/Services/StoreIngestState.swift
+@@ -324,13 +324,8 @@ extension StoreIngestState {
+         for projection in projections {
+             for field in projection.fields {
+                 switch field {
+-                case .change(.categorySkill(let name, let slug, false)):
+-                    preserveOwedMembership(name: name, slug: slug, in: projection, from: disk, into: &snapshot)
+-                case .intent(let intent): preserveOwedIntents(matching: { $0 == intent }, from: disk, into: &snapshot)
+-                case .change(.retireSkill(let slug)): preserveOwedRetire(slug: slug, from: disk, into: &snapshot)
+-                case .change(.retireLocalSkill(let slug, let machine)):
+-                    preserveOwedIntents(matching: { $0.skillSlug == slug && $0.machineID == machine },
+-                                        from: disk, into: &snapshot)
++                case .change(.categorySkill(_, _, false)), .intent, .change(.retireSkill), .change(.retireLocalSkill):
++                    break
+                 case .change(.deleteSkill(let slug)):
+                     if let diskSkill = disk.skills.first(where: { $0.slug == slug }) {
+                         snapshot.skills.removeAll { $0.slug == slug }; snapshot.skills.append(diskSkill)

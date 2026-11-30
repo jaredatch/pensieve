@@ -1,0 +1,17 @@
+diff --git a/Pensieve/Services/StoreIngestState.swift b/Pensieve/Services/StoreIngestState.swift
+index 300b093f..5cb39c24 100644
+--- a/Pensieve/Services/StoreIngestState.swift
++++ b/Pensieve/Services/StoreIngestState.swift
+@@ -331,10 +331,8 @@ extension StoreIngestState {
+                 case .change(.retireLocalSkill(let slug, let machine)):
+                     preserveOwedIntents(matching: { $0.skillSlug == slug && $0.machineID == machine },
+                                         from: disk, into: &snapshot)
+-                case .change(.deleteSkill(let slug)):
+-                    if let diskSkill = disk.skills.first(where: { $0.slug == slug }) {
+-                        snapshot.skills.removeAll { $0.slug == slug }; snapshot.skills.append(diskSkill)
+-                    }
++                case .change(.deleteSkill):
++                    break
+                 default: break
+                 }
+             }

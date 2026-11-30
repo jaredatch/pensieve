@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Services/StoreIngestState.swift b/Pensieve/Services/StoreIngestState.swift
+index 300b093f..30b51982 100644
+--- a/Pensieve/Services/StoreIngestState.swift
++++ b/Pensieve/Services/StoreIngestState.swift
+@@ -181,7 +181,7 @@ final class StoreIngestState {
+         for projection in guards.projections {
+             projection.intentMove?.apply(to: &snapshot, durable: disk ?? local, local: local, knownCreates: known)
+         }
+-        for peer in disk?.skills ?? [] {
++        for peer in preservingOwedDeletions ? [] : (disk?.skills ?? []) {
+             let collision = creates.contains { $0.slug == peer.slug && !ManifestService.sameCreation($0, peer) }
+             guard guards.preserved.contains(peer.slug) || collision else { continue }
+             snapshot.skills.removeAll { $0.slug == peer.slug }
