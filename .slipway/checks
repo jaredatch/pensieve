@@ -1,0 +1,2 @@
+paths = PensieveTests/Fixtures/SyncFailureViewFixture.swift PensieveTests/ViewTests/HistoryLifetimeFixture.swift PensieveTests/ViewTests/InstalledSkillHistoryHostTests.swift PensieveTests/ViewTests/AddProjectSheetHostTests.swift PensieveTests/ViewTests/SkillHistoryAsyncTests.swift PensieveTests/ViewTests/SyncTokenViewTests.swift PensieveTests/ViewTests/HistoryDiffWindowTests.swift PensieveTests/ViewTests/SkillHistoryLayoutTests+Counts.swift
+behavior = none
