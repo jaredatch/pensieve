@@ -1,0 +1,3 @@
+paths = PensieveTests/ServiceTests/SyncConflictResolutionTests+Bytes.swift PensieveTests/ServiceTests/SyncConflictResolutionTests+Retirements.swift
+behavior = none
+drops = PensieveTests/SyncConflictResolutionTests/testUnreadableGitlinkPickCannotDeleteThePathAndOtherPickStillResolves
