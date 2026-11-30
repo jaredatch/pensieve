@@ -1,0 +1,8 @@
+paths = Pensieve/Services/StoreMigrationService.swift Pensieve/Services/StoreIngestState.swift PensieveTests/ServiceTests/ PensieveTests/Fixtures/ docs/ARCHITECTURE.md Pensieve.xcodeproj/project.pbxproj
+risk = Pensieve/Services/StoreMigrationService.swift Pensieve/Services/StoreIngestState.swift
+check.peer = tests PensieveTests/StartupMigrationRerunTests/testStartupUpgradeRerunKeepsAnotherMacsSameNamedSkill
+check.owed = tests PensieveTests/StartupMigrationRerunTests/testStartupUpgradeRerunKeepsADeletionOwed
+check.arrival = tests PensieveTests/SkillDeletionRestartTests/testASkillArrivingDuringStartupSurvivesTheUpgradeRunningAgain
+mutation.peer = .slipway/mutations/peer.patch
+mutation.owed = .slipway/mutations/owed.patch
+mutation.arrival = .slipway/mutations/arrival.patch
