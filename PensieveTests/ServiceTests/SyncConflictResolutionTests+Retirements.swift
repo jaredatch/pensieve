@@ -170,6 +170,16 @@ extension SyncConflictResolutionTests {
         XCTAssertFalse(fixture.git.isRebaseInProgress(at: fixture.storeB))
     }
 
+    func testEitherPickRetiresGitlinkAndKeepsNestedCheckout() throws {
+        try NativeTestWork.run { [self] in
+            for both in [false, true] {
+                for side in [ConflictSide.thisMachine, .otherMachine] {
+                    try assertGitlinkRetirement(both: both, side: side, skillRoot: false)
+                }
+            }
+        }
+    }
+
     func assertGitlinkRetirement(both: Bool, side: ConflictSide, skillRoot: Bool) throws {
         let fixture = try SyncConflictByteFixture.gitlinkConflict(both: both, skillRoot: skillRoot)
         defer { try? fixture.files.deleteDirectory(at: fixture.root) }

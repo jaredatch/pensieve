@@ -2,17 +2,16 @@ import XCTest
 @testable import Pensieve
 
 extension SyncConflictResolutionTests {
-    func testUnreadableGitlinkPickCannotDeleteThePathAndOtherPickStillResolves() throws {
-        try NativeTestWork.run { [self] in
-            try assertInvalidRootIgnoreCannotBlockRetirement()
-            try assertThisMachineFileAgainstGitlinkRefuses()
-            try assertGitlinkFilePicksRemainTracked()
-            for both in [false, true] {
-                for side in [ConflictSide.thisMachine, .otherMachine] {
-                    try assertGitlinkRetirement(both: both, side: side, skillRoot: false)
-                }
-            }
-        }
+    func testGitlinkPickUnderInvalidRootIgnoreKeepsLocalWorkAndOutsideData() throws {
+        try NativeTestWork.run { [self] in try assertInvalidRootIgnoreCannotBlockRetirement() }
+    }
+
+    func testThisMacFileAgainstGitlinkRefusesAndOtherPickResolves() throws {
+        try NativeTestWork.run { [self] in try assertThisMachineFileAgainstGitlinkRefuses() }
+    }
+
+    func testFileAndLinkPicksAgainstGitlinkStayTracked() throws {
+        try NativeTestWork.run { [self] in try assertGitlinkFilePicksRemainTracked() }
     }
 
     private func assertThisMachineFileAgainstGitlinkRefuses() throws {
