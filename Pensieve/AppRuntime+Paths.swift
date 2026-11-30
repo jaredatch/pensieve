@@ -97,20 +97,24 @@ struct AppRuntimePaths {
 
     struct HermeticDefaultsUnavailable: Error {}
 
-    /// Preferences. A non-production pair gets the one hermetic suite, emptied on each construction, so
-    /// the launch markers (`didRunStoreMigration`, the background-sync migration) and the scheduler's
-    /// preference never touch the app's real domain; production keeps `.standard`. One shared suite, not
-    /// one per runtime: a UUID suite leaves a plist behind in the real Preferences folder every time.
+    /// Throwaway folder under the system temporary directory where non-production defaults plists live.
+    static let hermeticDefaultsDirectory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("pensieve-hermetic-defaults", isDirectory: true).path
+
+    /// Preferences. Production keeps `.standard`. Every non-production call gets its own real
+    /// `UserDefaults` backed by a fresh plist file under `hermeticDefaultsDirectory`, so concurrent
+    /// test runtimes never share or wipe each other's preferences and nothing is written to the
+    /// account's Preferences folder, store root, or Application Support directory.
     func makeDefaults() throws -> UserDefaults {
         guard !isProduction else { return .standard }
-        guard let defaults = UserDefaults(suiteName: Self.hermeticDefaultsSuite) else {
+        try FileService().createDirectory(at: Self.hermeticDefaultsDirectory)
+        let suitePath = URL(fileURLWithPath: Self.hermeticDefaultsDirectory, isDirectory: true)
+            .appendingPathComponent(UUID().uuidString).path
+        guard let defaults = UserDefaults(suiteName: suitePath) else {
             throw HermeticDefaultsUnavailable()
         }
-        defaults.removePersistentDomain(forName: Self.hermeticDefaultsSuite)
         return defaults
     }
-
-    static let hermeticDefaultsSuite = "com.jaredatch.pensieve.hermetic"
 
     /// The scheduler reads the background-sync preference from the runtime's defaults, whichever suite
     /// they are, instead of its own `.standard` read.
