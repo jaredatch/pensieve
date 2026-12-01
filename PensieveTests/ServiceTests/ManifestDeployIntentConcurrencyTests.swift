@@ -1,3 +1,4 @@
+import Darwin
 import SwiftData
 import XCTest
 @testable import Pensieve
@@ -64,22 +65,12 @@ extension ManifestDeployIntentTests {
 
         let tracePath = try XCTUnwrap(gitTracePath)
         let trace = try ManifestDeployIntentTestSupport.readTrace(at: tracePath)
-        XCTAssertTrue(
-            ManifestDeployIntentTestSupport.traceContainsCommand(["git", "commit"], in: trace),
-            "Expected trace to record commit"
-        )
-        XCTAssertTrue(
-            ManifestDeployIntentTestSupport.traceContainsCommand(["receive-pack"], in: trace),
-            "Expected trace to record remote receive-pack"
-        )
-        XCTAssertTrue(
-            ManifestDeployIntentTestSupport.traceContainsCommand(["git", "fetch"], in: trace),
-            "Expected trace to record fetch"
-        )
-        XCTAssertTrue(
-            ManifestDeployIntentTestSupport.traceContainsCommand(["git", "rebase", "--abort"], in: trace),
-            "Expected trace to record rebase --abort"
-        )
+        for words in [["git", "commit"], ["receive-pack"], ["git", "fetch"], ["git", "rebase", "--abort"]] {
+            XCTAssertTrue(
+                ManifestDeployIntentTestSupport.traceContainsCommand(words, in: trace),
+                "Expected trace to record \(words.joined(separator: " "))"
+            )
+        }
     }
 
     func testDeploysTreeExcludedFromUnionAttributes() throws {
@@ -149,60 +140,39 @@ extension ManifestDeployIntentTests {
 
     func testTraceCatchesAMaintenanceLaunch() throws {
         let tracePath = tempDir + "/control-git.trace"
-        let wrapperPath = tempDir + "/control-git-wrapper.sh"
         let tracingGit = try ManifestDeployIntentTestSupport.makeTracingGit(
-            wrapperPath: wrapperPath, tracePath: tracePath, ignoreHostConfig: true
+            wrapperPath: tempDir + "/control-git-wrapper.sh", tracePath: tracePath, ignoreHostConfig: true
         )
         let repo = tempDir + "/control-repo"
         try FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
         try NativeTestWork.run { try tracingGit.initRepository(at: repo) }
         let configPath = repo + "/.git/config"
-        try ManifestDeployIntentTestSupport.setGitConfig(
-            inConfigFile: configPath, key: "maintenance.autoDetach", value: "false"
-        )
-        try ManifestDeployIntentTestSupport.setGitConfig(
-            inConfigFile: configPath, key: "gc.autoDetach", value: "false"
-        )
+        for key in ["maintenance.autoDetach", "gc.autoDetach"] {
+            try ManifestDeployIntentTestSupport.setGitConfig(inConfigFile: configPath, key: key, value: "false")
+        }
         try fileService.writeFile(at: repo + "/hello.txt", content: "control\n")
         XCTAssertTrue(try NativeTestWork.run {
             try tracingGit.stageAllAndCommit(at: repo, message: "trigger foreground maintenance")
         })
-        let launches = try ManifestDeployIntentTestSupport.maintenanceLaunches(inTraceAt: tracePath)
-        XCTAssertFalse(launches.isEmpty, "Expected detector to report a git maintenance/gc launch in control repo trace")
+        XCTAssertFalse(
+            try ManifestDeployIntentTestSupport.maintenanceLaunches(inTraceAt: tracePath).isEmpty,
+            "Expected detector to report a git maintenance/gc launch in control repo trace"
+        )
     }
 
     func testRefusedRemovalNamesTheEntryAndTheReason() throws {
-        let subdir = tempDir + "/locked-subdir"
-        let sentinelFile = subdir + "/refused-sentinel-entry.txt"
-        try FileManager.default.createDirectory(atPath: subdir, withIntermediateDirectories: true)
-        try fileService.writeFile(at: sentinelFile, content: "cannot delete\n")
-        addTeardownBlock {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: subdir)
-        }
-        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: subdir)
-
-        var caughtError: Error?
-        do { try tearDownWithError() } catch { caughtError = error }
-        let error = try XCTUnwrap(caughtError, "Expected tearDownWithError to throw when removal is refused")
+        let (subdir, sentinelFile) = try makeLockedSubdir(name: "locked-subdir", file: "refused-sentinel-entry.txt")
+        let error = try catchRefusedTeardown()
         for text in [String(describing: error), error.localizedDescription] {
-            XCTAssertTrue(text.contains("NSCocoaErrorDomain"), text)
-            XCTAssertTrue(text.contains("513"), text)
-            XCTAssertTrue(text.contains(sentinelFile), text)
-            XCTAssertTrue(text.contains("[file]"), text)
-            XCTAssertTrue(text.contains("POSIX 13"), text)
+            for token in ["NSCocoaErrorDomain", "513", sentinelFile, "[file]", "POSIX 13"] {
+                XCTAssertTrue(text.contains(token), text)
+            }
             XCTAssertFalse(text.contains("\(subdir) [folder] POSIX 66"), text)
         }
     }
 
     func testRefusedRemovalListsRunningGitProcesses() throws {
-        let subdir = tempDir + "/locked-proc-subdir"
-        let sentinelFile = subdir + "/refused-proc-entry.txt"
-        try FileManager.default.createDirectory(atPath: subdir, withIntermediateDirectories: true)
-        try fileService.writeFile(at: sentinelFile, content: "cannot delete\n")
-        addTeardownBlock {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: subdir)
-        }
-        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: subdir)
+        let (subdir, _) = try makeLockedSubdir(name: "locked-proc-subdir", file: "refused-proc-entry.txt")
 
         let stdinPipe = Pipe()
         let gitProcess = Process()
@@ -214,19 +184,65 @@ extension ManifestDeployIntentTests {
         gitProcess.standardError = FileHandle.nullDevice
         try gitProcess.run()
         try? stdinPipe.fileHandleForReading.close()
-        addTeardownBlock {
-            try? stdinPipe.fileHandleForWriting.close()
-            gitProcess.waitUntilExit()
-        }
-        let expectedPID = String(gitProcess.processIdentifier)
+        addTeardownBlock { try? stdinPipe.fileHandleForWriting.close(); gitProcess.waitUntilExit() }
+        let childPID = String(gitProcess.processIdentifier)
 
-        var caughtError: Error?
-        do { try tearDownWithError() } catch { caughtError = error }
-        let error = try XCTUnwrap(caughtError, "Expected tearDownWithError to throw when removal is refused")
+        let inTempPID = try spawnDetachedGit(workingDirectory: subdir, sentinel: "detached-in-tempdir")
+        let outsidePID = try spawnDetachedGit(workingDirectory: "/", sentinel: "outside-privacy-sentinel")
+        XCTAssertEqual(kill(inTempPID, 0), 0)
+        XCTAssertEqual(kill(outsidePID, 0), 0)
+
+        let error = try catchRefusedTeardown()
         for text in [String(describing: error), error.localizedDescription] {
-            XCTAssertTrue(text.contains("pid=\(expectedPID)"), text)
-            XCTAssertTrue(text.contains("hash-object --stdin"), text)
+            for expected in ["pid=\(childPID)", "hash-object --stdin", "pid=\(inTempPID)",
+                             "detached-in-tempdir", "other git process"] {
+                XCTAssertTrue(text.contains(expected), text)
+            }
+            for forbidden in ["outside-privacy-sentinel", "pid=\(outsidePID)"] {
+                XCTAssertFalse(text.contains(forbidden), text)
+            }
         }
+    }
+
+    private func makeLockedSubdir(name: String, file: String) throws -> (subdir: String, sentinelFile: String) {
+        let subdir = tempDir + "/" + name
+        let sentinelFile = subdir + "/" + file
+        try FileManager.default.createDirectory(atPath: subdir, withIntermediateDirectories: true)
+        try fileService.writeFile(at: sentinelFile, content: "cannot delete\n")
+        addTeardownBlock { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: subdir) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: subdir)
+        return (subdir, sentinelFile)
+    }
+
+    private func catchRefusedTeardown() throws -> Error {
+        do {
+            try tearDownWithError()
+            XCTFail("Expected tearDownWithError to throw when removal is refused")
+            throw ManifestDeployIntentTestSupport.MessageError(message: "tearDownWithError did not throw")
+        } catch { return error }
+    }
+
+    private func spawnDetachedGit(workingDirectory: String, sentinel: String) throws -> pid_t {
+        let stdinPipe = Pipe(), pidPipe = Pipe(), launcher = Process()
+        launcher.executableURL = URL(fileURLWithPath: "/bin/sh")
+        launcher.currentDirectoryURL = URL(fileURLWithPath: workingDirectory)
+        var env = ManifestDeployIntentTestSupport.scrubbedGitEnvironment
+        env["GIT_CEILING_DIRECTORIES"] = workingDirectory == "/" ? "/" : tempDir
+        launcher.environment = env
+        launcher.arguments = [
+            "-c", "/usr/bin/git -c pensieve.sentinel=\(sentinel) hash-object --stdin <&0 >/dev/null 2>&1 & echo $!"
+        ]
+        launcher.standardInput = stdinPipe
+        launcher.standardOutput = pidPipe
+        launcher.standardError = FileHandle.nullDevice
+        try launcher.run()
+        try? stdinPipe.fileHandleForReading.close()
+        let pidData = pidPipe.fileHandleForReading.readDataToEndOfFile()
+        launcher.waitUntilExit()
+        let pidText = ManifestDeployIntentTestSupport.decodeLossyUTF8(pidData).trimmingCharacters(in: .whitespacesAndNewlines)
+        let pid = try XCTUnwrap(pid_t(pidText), "Expected detached git pid, got: \(pidText)")
+        addTeardownBlock { try? stdinPipe.fileHandleForWriting.close(); if kill(pid, 0) == 0 { kill(pid, SIGTERM) } }
+        return pid
     }
 }
 
@@ -234,37 +250,19 @@ enum ManifestDeployIntentTestSupport {
     static let scrubbedGitEnvironment = [
         "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"
     ]
-
-    struct CommandError: Error, LocalizedError, CustomStringConvertible {
-        let executable: String
-        let arguments: [String]
-        let exitCode: Int32
-        let output: String
-        var description: String {
-            "\(executable) \(arguments.joined(separator: " ")) failed with exit \(exitCode): \(output)"
-        }
-        var errorDescription: String? { description }
+    struct MessageError: Error, LocalizedError, CustomStringConvertible {
+        let message: String
+        var description: String { message }
+        var errorDescription: String? { message }
     }
-
-    struct ConfigMissingError: Error, LocalizedError, CustomStringConvertible {
-        let path: String
-        var description: String { "Expected git config file does not exist: \(path)" }
-        var errorDescription: String? { description }
-    }
-
-    struct GitProcessEntry: Equatable {
-        let pid: String
-        let ppid: String
-        let elapsed: String
-        let command: String
-    }
+    struct GitProcessEntry: Equatable { let pid, ppid, elapsed, command: String }
+    struct GitProcessSnapshot: Equatable { let relevant: [GitProcessEntry]; let otherCount: Int }
 
     static func runScrubbedGit(_ arguments: [String]) throws {
-        let process = Process()
+        let process = Process(), outputPipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
         process.arguments = arguments
         process.environment = scrubbedGitEnvironment
-        let outputPipe = Pipe()
         process.standardOutput = outputPipe
         process.standardError = outputPipe
         try process.run()
@@ -272,14 +270,15 @@ enum ManifestDeployIntentTestSupport {
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
             let output = decodeLossyUTF8(outputData).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw CommandError(
-                executable: "/usr/bin/git", arguments: arguments, exitCode: process.terminationStatus, output: output
-            )
+            let cmd = arguments.joined(separator: " ")
+            throw MessageError(message: "/usr/bin/git \(cmd) failed (\(process.terminationStatus)): \(output)")
         }
     }
 
     static func setGitConfig(inConfigFile configPath: String, key: String, value: String) throws {
-        guard FileManager.default.fileExists(atPath: configPath) else { throw ConfigMissingError(path: configPath) }
+        guard FileManager.default.fileExists(atPath: configPath) else {
+            throw MessageError(message: "Expected git config file does not exist: \(configPath)")
+        }
         try runScrubbedGit(["config", "--file", configPath, key, value])
     }
 
@@ -339,11 +338,10 @@ enum ManifestDeployIntentTestSupport {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
-    static func runningGitProcesses() -> Result<[GitProcessEntry], Error> {
-        let process = Process()
+    static func runningGitProcesses(scopedTo tempDir: String) -> Result<GitProcessSnapshot, Error> {
+        let process = Process(), stdoutPipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/ps")
         process.arguments = ["-axww", "-o", "pid=,ppid=,etime=,command="]
-        let stdoutPipe = Pipe()
         process.standardOutput = stdoutPipe
         process.standardError = FileHandle.nullDevice
         do {
@@ -351,31 +349,43 @@ enum ManifestDeployIntentTestSupport {
             let data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             guard process.terminationStatus == 0 else {
-                return .failure(CommandError(
-                    executable: "/bin/ps", arguments: process.arguments ?? [], exitCode: process.terminationStatus, output: ""
-                ))
+                return .failure(MessageError(message: "/bin/ps failed with exit \(process.terminationStatus)"))
             }
-            return .success(decodeLossyUTF8(data).split(whereSeparator: \.isNewline).compactMap { rawLine in
-                let line = rawLine.trimmingCharacters(in: .whitespaces)
-                guard !line.isEmpty, let parsed = splitPSLine(line), commandNamesGit(parsed.command) else { return nil }
-                return parsed
-            })
+            let rows = decodeLossyUTF8(data).split(whereSeparator: \.isNewline).compactMap { splitPSLine(String($0)) }
+            return .success(filterGitProcesses(rows, scopedTo: tempDir))
         } catch { return .failure(error) }
     }
 
-    private static func splitPSLine(_ line: String) -> GitProcessEntry? {
-        var index = line.startIndex
-        func nextField() -> String? {
-            while index < line.endIndex, line[index].isWhitespace { index = line.index(after: index) }
-            guard index < line.endIndex else { return nil }
-            let start = index
-            while index < line.endIndex, !line[index].isWhitespace { index = line.index(after: index) }
-            return String(line[start..<index])
+    private static func filterGitProcesses(_ rows: [GitProcessEntry], scopedTo tempDir: String) -> GitProcessSnapshot {
+        var parentByPID: [pid_t: pid_t] = [:]
+        for row in rows { if let pid = pid_t(row.pid), let ppid = pid_t(row.ppid) { parentByPID[pid] = ppid } }
+        let myPID = getpid()
+        let rawRoot = ManifestDeployIntentTeardownDiagnostics.trimTrailingSlashes(tempDir)
+        let resolvedRoot = ManifestDeployIntentTeardownDiagnostics.resolvedPath(rawRoot)
+        var relevant: [GitProcessEntry] = []
+        var otherCount = 0
+        for row in rows where commandNamesGit(row.command) {
+            let pid = pid_t(row.pid) ?? 0
+            let isDescendant = pid > 0 && ManifestDeployIntentTeardownDiagnostics.descendsFrom(
+                myPID, pid: pid, parentByPID: parentByPID
+            )
+            let mentionsTempDir = row.command.contains(rawRoot) || row.command.contains(resolvedRoot)
+            let cwdInTempDir = pid > 0 && (ManifestDeployIntentTeardownDiagnostics.processWorkingDirectory(pid).map {
+                let cwd = ManifestDeployIntentTeardownDiagnostics.resolvedPath($0)
+                return cwd == resolvedRoot || cwd.hasPrefix(resolvedRoot + "/")
+            } ?? false)
+            if isDescendant || mentionsTempDir || cwdInTempDir { relevant.append(row) } else { otherCount += 1 }
         }
-        guard let pid = nextField(), let ppid = nextField(), let elapsed = nextField() else { return nil }
-        while index < line.endIndex, line[index].isWhitespace { index = line.index(after: index) }
-        guard index < line.endIndex else { return nil }
-        return GitProcessEntry(pid: pid, ppid: ppid, elapsed: elapsed, command: String(line[index...]))
+        return GitProcessSnapshot(relevant: relevant, otherCount: otherCount)
+    }
+
+    private static func splitPSLine(_ line: String) -> GitProcessEntry? {
+        let parts = line.split(maxSplits: 3, omittingEmptySubsequences: true, whereSeparator: \.isWhitespace)
+        guard parts.count == 4 else { return nil }
+        let command = String(parts[3]).trimmingCharacters(in: .whitespaces)
+        return command.isEmpty ? nil : GitProcessEntry(
+            pid: String(parts[0]), ppid: String(parts[1]), elapsed: String(parts[2]), command: command
+        )
     }
 
     private static func commandNamesGit(_ command: String) -> Bool {

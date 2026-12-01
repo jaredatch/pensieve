@@ -228,84 +228,94 @@ enum ManifestDeployIntentTeardownDiagnostics {
         var errorDescription: String? { report }
     }
 
-    private struct RefusedEntry {
-        let path: String
-        let kind: String
-        let posixCode: Int32
-        let posixMessage: String
-    }
+    private struct RefusedEntry { let path, kind, posixMessage: String; let posixCode: Int32 }
+    private struct SecondPassResult { let refused: [RefusedEntry]; let vanished: [String]; let clearedFolder: Bool }
 
     static func removeDirectoryWithDiagnostics(at root: String) throws {
-        do {
-            try FileManager.default.removeItem(atPath: root)
-        } catch {
+        do { try FileManager.default.removeItem(atPath: root) } catch {
             throw buildRemovalDiagnosticError(root: root, originalError: error)
         }
     }
 
     private static func buildRemovalDiagnosticError(root: String, originalError: Error) -> TeardownRemovalError {
-        let base = normalizedRoot(root)
+        let base = trimTrailingSlashes(root)
+        let gitProcesses = ManifestDeployIntentTestSupport.runningGitProcesses(scopedTo: base)
         let remaining = remainingEntriesDeepestFirst(under: base)
         let secondPass = runEntryByEntrySecondPass(root: base, entries: remaining)
-        let shownEntries = Array(remaining.prefix(20))
+        let shown = Array(remaining.prefix(20))
 
         var lines = [
             "Failed to remove temporary directory: \(base)",
             "Original error: \(formatErrorChain(originalError))",
-            "Remaining entries after refusal (total: \(remaining.count), showing \(shownEntries.count), deepest first):"
+            "Remaining entries after refusal (total: \(remaining.count), showing \(shown.count), deepest first):"
         ]
-        if shownEntries.isEmpty {
-            lines.append("  (none)")
-        } else {
-            lines.append(contentsOf: shownEntries.map { "  - \($0)" })
-            if remaining.count > shownEntries.count {
-                lines.append("  ... and \(remaining.count - shownEntries.count) more")
-            }
-        }
+        lines.append(contentsOf: shown.isEmpty ? ["  (none)"] : shown.map { "  - \($0)" })
+        if remaining.count > shown.count { lines.append("  ... and \(remaining.count - shown.count) more") }
         lines.append("Entry-by-entry removal refusals:")
-        if secondPass.refused.isEmpty {
-            lines.append("  (none)")
-        } else {
-            lines.append(contentsOf: secondPass.refused.map {
-                "  - \($0.path) [\($0.kind)] POSIX \($0.posixCode) (\($0.posixMessage))"
-            })
+        lines.append(contentsOf: secondPass.refused.isEmpty ? ["  (none)"] : secondPass.refused.map {
+            "  - \($0.path) [\($0.kind)] POSIX \($0.posixCode) (\($0.posixMessage))"
+        })
+        if !secondPass.vanished.isEmpty {
+            let shownV = Array(secondPass.vanished.prefix(20))
+            let more = secondPass.vanished.count > shownV.count ? " (+\(secondPass.vanished.count - shownV.count) more)" : ""
+            lines.append("Vanished before second pass (total: \(secondPass.vanished.count), showing \(shownV.count)): "
+                + shownV.joined(separator: ", ") + more)
         }
-        if secondPass.clearedFolder {
-            lines.append("Second pass cleared the folder.")
-        }
+        if secondPass.clearedFolder { lines.append("Second pass cleared the folder.") }
         lines.append("Running git processes:")
-        switch ManifestDeployIntentTestSupport.runningGitProcesses() {
-        case let .success(entries) where entries.isEmpty:
-            lines.append("  (none)")
-        case let .success(entries):
-            lines.append(contentsOf: entries.map {
+        switch gitProcesses {
+        case let .success(snap) where snap.relevant.isEmpty && snap.otherCount == 0: lines.append("  (none)")
+        case let .success(snap):
+            lines.append(contentsOf: snap.relevant.map {
                 "  - pid=\($0.pid) ppid=\($0.ppid) etime=\($0.elapsed) cmd=\($0.command)"
             })
-        case let .failure(error):
-            lines.append("  (failed to list processes: \(error))")
+            if snap.otherCount > 0 {
+                let noun = snap.otherCount == 1 ? "process" : "processes"
+                lines.append("  (\(snap.otherCount) other git \(noun) outside this test)")
+            }
+        case let .failure(error): lines.append("  (failed to list processes: \(error))")
         }
         return TeardownRemovalError(report: lines.joined(separator: "\n"))
     }
 
-    private static func normalizedRoot(_ path: String) -> String {
+    static func trimTrailingSlashes(_ path: String) -> String {
         var result = path
         while result.count > 1 && result.hasSuffix("/") { result.removeLast() }
         return result
     }
 
+    static func resolvedPath(_ path: String) -> String {
+        trimTrailingSlashes(URL(fileURLWithPath: path).resolvingSymlinksInPath().path)
+    }
+
+    static func processWorkingDirectory(_ pid: pid_t) -> String? {
+        var info = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.stride)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
+        return withUnsafePointer(to: info.pvi_cdir.vip_path) { ptr in
+            ptr.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
+        }
+    }
+
+    static func descendsFrom(_ ancestor: pid_t, pid: pid_t, parentByPID: [pid_t: pid_t]) -> Bool {
+        var current = pid
+        for _ in 0..<64 {
+            if current == ancestor { return true }
+            guard let parent = parentByPID[current], parent > 1, parent != current else { return false }
+            current = parent
+        }
+        return false
+    }
+
     private static func formatErrorChain(_ error: Error) -> String {
         var parts: [String] = []
         var current: NSError? = error as NSError
-        var depth = 0
-        while let nsError = current, depth < 8 {
-            var entry = "\(nsError.domain) code=\(nsError.code)"
-            if nsError.domain == NSPOSIXErrorDomain {
-                entry += " (POSIX \(nsError.code): \(String(cString: strerror(Int32(nsError.code)))))"
-            }
-            entry += " \"\(nsError.localizedDescription)\""
-            parts.append(entry)
+        for _ in 0..<8 {
+            guard let nsError = current else { break }
+            let posix = nsError.domain == NSPOSIXErrorDomain
+                ? " (POSIX \(nsError.code): \(String(cString: strerror(Int32(nsError.code)))))" : ""
+            parts.append("\(nsError.domain) code=\(nsError.code)\(posix) \"\(nsError.localizedDescription)\"")
             current = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
-            depth += 1
         }
         return parts.joined(separator: " -> underlying: ")
     }
@@ -314,10 +324,9 @@ enum ManifestDeployIntentTeardownDiagnostics {
         guard let enumerator = FileManager.default.enumerator(atPath: base) else { return [] }
         var relativePaths: [String] = []
         while let relative = enumerator.nextObject() as? String { relativePaths.append(relative) }
-        relativePaths.sort { lhs, rhs in
-            let lhsDepth = lhs.split(separator: "/").count
-            let rhsDepth = rhs.split(separator: "/").count
-            return lhsDepth != rhsDepth ? lhsDepth > rhsDepth : lhs < rhs
+        relativePaths.sort {
+            let lhsDepth = $0.split(separator: "/").count, rhsDepth = $1.split(separator: "/").count
+            return lhsDepth != rhsDepth ? lhsDepth > rhsDepth : $0 < $1
         }
         return relativePaths.map { base + "/" + $0 }
     }
@@ -325,23 +334,17 @@ enum ManifestDeployIntentTeardownDiagnostics {
     private static func entryKind(at path: String) -> (kind: String, isDirectory: Bool)? {
         var info = stat()
         guard lstat(path, &info) == 0 else { return nil }
-        switch info.st_mode & S_IFMT {
-        case S_IFREG: return ("file", false)
-        case S_IFDIR: return ("folder", true)
-        case S_IFLNK: return ("link", false)
-        case S_IFIFO: return ("fifo", false)
-        case S_IFSOCK: return ("socket", false)
-        case S_IFCHR: return ("char-device", false)
-        case S_IFBLK: return ("block-device", false)
-        default: return ("other", false)
-        }
+        let mode = info.st_mode & S_IFMT
+        let names: [mode_t: String] = [
+            S_IFREG: "file", S_IFDIR: "folder", S_IFLNK: "link", S_IFIFO: "fifo",
+            S_IFSOCK: "socket", S_IFCHR: "char-device", S_IFBLK: "block-device"
+        ]
+        return (names[mode] ?? "other", mode == S_IFDIR)
     }
 
-    private static func runEntryByEntrySecondPass(
-        root base: String,
-        entries: [String]
-    ) -> (refused: [RefusedEntry], clearedFolder: Bool) {
+    private static func runEntryByEntrySecondPass(root base: String, entries: [String]) -> SecondPassResult {
         var refused: [RefusedEntry] = []
+        var vanished: [String] = []
         var dirsWithFailedChild: Set<String> = []
 
         func recordAncestorsOfFailure(_ path: String) {
@@ -358,22 +361,20 @@ enum ManifestDeployIntentTeardownDiagnostics {
         func tryRemove(_ path: String) {
             guard let (kind, isDirectory) = entryKind(at: path) else {
                 let code = errno
-                if code == ENOENT { return }
+                if code == ENOENT { vanished.append(path); return }
                 refused.append(RefusedEntry(
-                    path: path, kind: "unknown", posixCode: code, posixMessage: String(cString: strerror(code))
+                    path: path, kind: "unknown", posixMessage: String(cString: strerror(code)), posixCode: code
                 ))
                 recordAncestorsOfFailure(path)
                 return
             }
             if (isDirectory ? rmdir(path) : unlink(path)) == 0 { return }
             let code = errno
-            if code == ENOENT { return }
+            if code == ENOENT { vanished.append(path); return }
             if isDirectory, code == ENOTEMPTY || code == EEXIST, dirsWithFailedChild.contains(path) { return }
             refused.append(RefusedEntry(
-                path: path,
-                kind: entryKind(at: path)?.kind ?? kind,
-                posixCode: code,
-                posixMessage: String(cString: strerror(code))
+                path: path, kind: entryKind(at: path)?.kind ?? kind,
+                posixMessage: String(cString: strerror(code)), posixCode: code
             ))
             recordAncestorsOfFailure(path)
         }
@@ -381,6 +382,7 @@ enum ManifestDeployIntentTeardownDiagnostics {
         for entry in entries { tryRemove(entry) }
         tryRemove(base)
         var rootStat = stat()
-        return (refused, lstat(base, &rootStat) != 0 && errno == ENOENT)
+        let cleared = lstat(base, &rootStat) != 0 && errno == ENOENT
+        return SecondPassResult(refused: refused, vanished: vanished, clearedFolder: cleared)
     }
 }
