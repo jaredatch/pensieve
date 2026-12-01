@@ -591,7 +591,6 @@
 		76F98DA5FC048A84C6FCC8AF /* SyncLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = F603CCC66023043826D64841 /* SyncLock.swift */; };
 		771D1AAB59D30481241A0A4B /* ProjectFolderRoundOneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D1B6CEB8F41C16731AB856 /* ProjectFolderRoundOneTests.swift */; };
 		7730540763E74776D3DEAE28 /* DeployTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 434E930F09AF67D29461076D /* DeployTarget.swift */; };
-		776D8B7A3ED42C28046FCB05 /* SkillHistoryAsyncTests+Click.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE97B64214AB4CFC817CF73 /* SkillHistoryAsyncTests+Click.swift */; };
 		7772817E799403C97FFEF634 /* ListRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DAE126FF838442F2098DF8D /* ListRows.swift */; };
 		782B9DEDA9CA37B50AF0ADC1 /* StoreRebuildServiceTests+CheckedYAML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6508FA3B393A962FF22465 /* StoreRebuildServiceTests+CheckedYAML.swift */; };
 		78356E53AA90C56E66A18EE9 /* AppRuntimeLaunchCompletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 031B2028544D61F0A1986F26 /* AppRuntimeLaunchCompletionTests.swift */; };
@@ -2430,7 +2429,6 @@
 		DC75833362770FBDB6611BBC /* RecordingUpdateGitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingUpdateGitService.swift; sourceTree = "<group>"; };
 		DC9D9C9479C15465958CDF88 /* UpstreamHistorySequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpstreamHistorySequenceTests.swift; sourceTree = "<group>"; };
 		DCE2743F39DDBB6A85E3F49C /* PreviewImageDecodeBudget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewImageDecodeBudget.swift; sourceTree = "<group>"; };
-		DCE97B64214AB4CFC817CF73 /* SkillHistoryAsyncTests+Click.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkillHistoryAsyncTests+Click.swift"; sourceTree = "<group>"; };
 		DCF7570D6C2D6B7EE12BAA55 /* PensieveTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PensieveTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD1A42690915EA6464910842 /* GitFailureSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitFailureSyncTests.swift; sourceTree = "<group>"; };
 		DD1AF52BCBA893A3FAA17FA1 /* SyncFailureFooterHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFailureFooterHostTests.swift; sourceTree = "<group>"; };
@@ -2758,7 +2756,6 @@
 				4E4A3890EA648513D5D3C460 /* SkillDetailTabResetTests.swift */,
 				113BC80B64D7FB938C7317E7 /* SkillExportPanelTests.swift */,
 				605BA91E7D4CB7B1B803BD66 /* SkillHistoryAsyncTests.swift */,
-				DCE97B64214AB4CFC817CF73 /* SkillHistoryAsyncTests+Click.swift */,
 				0E508735662010308B6C239C /* SkillHistoryAsyncTests+Restore.swift */,
 				08862F3DB9B3CD83AFD932CC /* SkillHistoryLayoutTests.swift */,
 				BD90AA3AB009A474BF3EE259 /* SkillHistoryLayoutTests+Counts.swift */,
@@ -4850,7 +4847,6 @@
 				48E4BA4A71E4E5A1752921BD /* SkillExportPanelTests.swift in Sources */,
 				4F794A1F8C01AA73CE2520B3 /* SkillFenceAndSaveTests.swift in Sources */,
 				5DFEB5E83CD8346689479527 /* SkillFrontmatterTests.swift in Sources */,
-				776D8B7A3ED42C28046FCB05 /* SkillHistoryAsyncTests+Click.swift in Sources */,
 				3BEB9311205D3311BF3CC9D9 /* SkillHistoryAsyncTests+Restore.swift in Sources */,
 				8CF39DA57818EA02A7FDD499 /* SkillHistoryAsyncTests.swift in Sources */,
 				69EAF249449A305CB0F61F44 /* SkillHistoryLayoutTests+Counts.swift in Sources */,
