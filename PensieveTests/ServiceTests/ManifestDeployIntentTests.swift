@@ -9,17 +9,27 @@ final class ManifestDeployIntentTests: XCTestCase {
 
     var tempDir: String!
     var service: ManifestService!
+    var gitTracePath: String?
     let fileService = FileService()
 
     override func setUpWithError() throws {
+        gitTracePath = nil
         tempDir = TestTemporaryDirectory.path + "PensieveManifestIntent-" + UUID().uuidString
         try FileManager.default.createDirectory(atPath: tempDir, withIntermediateDirectories: true)
         service = ManifestService(fileService: fileService)
     }
 
     override func tearDownWithError() throws {
+        if let tracePath = gitTracePath {
+            gitTracePath = nil
+            let launches = try ManifestDeployIntentTestSupport.maintenanceLaunches(inTraceAt: tracePath)
+            if !launches.isEmpty {
+                let quoted = launches.map { "  \"\($0)\"" }.joined(separator: "\n")
+                XCTFail("Unexpected git automatic maintenance launch recorded in trace:\n\(quoted)")
+            }
+        }
         if let tempDir, FileManager.default.fileExists(atPath: tempDir) {
-            try FileManager.default.removeItem(atPath: tempDir)
+            try ManifestDeployIntentTeardownDiagnostics.removeDirectoryWithDiagnostics(at: tempDir)
         }
     }
 

@@ -4,12 +4,12 @@ import XCTest
 
 extension ManifestDeployIntentTests {
     func testConcurrentRetractVsAddConverges() throws {
-        let git = TestPaths.git
+        let git = try makeTracedGit()
         let remote = try seedRemote(git: git, intents: [record(slug: "alpha")])
         let cloneA = tempDir + "/retract-a"
         let cloneB = tempDir + "/retract-b"
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: cloneA, credential: nil) }
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: cloneB, credential: nil) }
+        try cloneRepository(git: git, remote: remote, into: cloneA)
+        try cloneRepository(git: git, remote: remote, into: cloneB)
 
         try service.write(snapshot([]), toRoot: cloneA)
         XCTAssertTrue(try NativeTestWork.run { [self] in try git.stageAllAndCommit(at: cloneA, message: "retract alpha") })
@@ -30,12 +30,12 @@ extension ManifestDeployIntentTests {
     }
 
     func testSameEntryRetractVsModifyConflicts() throws {
-        let git = TestPaths.git
+        let git = try makeTracedGit()
         let remote = try seedRemote(git: git, intents: [record()])
         let cloneA = tempDir + "/delete-a"
         let cloneB = tempDir + "/modify-b"
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: cloneA, credential: nil) }
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: cloneB, credential: nil) }
+        try cloneRepository(git: git, remote: remote, into: cloneA)
+        try cloneRepository(git: git, remote: remote, into: cloneB)
         try service.write(snapshot([]), toRoot: cloneA)
         XCTAssertTrue(try NativeTestWork.run { [self] in try git.stageAllAndCommit(at: cloneA, message: "delete") })
         try NativeTestWork.run { [self] in try git.push(at: cloneA, credential: nil) }
@@ -47,12 +47,12 @@ extension ManifestDeployIntentTests {
     }
 
     func testSameEntryConcurrentEditConflicts() throws {
-        let git = TestPaths.git
+        let git = try makeTracedGit()
         let remote = try seedRemote(git: git, intents: [record()])
         let cloneA = tempDir + "/edit-a"
         let cloneB = tempDir + "/edit-b"
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: cloneA, credential: nil) }
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: cloneB, credential: nil) }
+        try cloneRepository(git: git, remote: remote, into: cloneA)
+        try cloneRepository(git: git, remote: remote, into: cloneB)
         try service.write(snapshot([record(platform: "grok")]), toRoot: cloneA)
         XCTAssertTrue(try NativeTestWork.run { [self] in try git.stageAllAndCommit(at: cloneA, message: "edit grok") })
         try NativeTestWork.run { [self] in try git.push(at: cloneA, credential: nil) }
@@ -61,13 +61,32 @@ extension ManifestDeployIntentTests {
 
         assertIntentConflict(try NativeTestWork.run { [self] in try git.pullRebase(at: cloneB, credential: nil) })
         try NativeTestWork.run { [self] in try git.abortRebase(at: cloneB) }
+
+        let tracePath = try XCTUnwrap(gitTracePath)
+        let trace = try ManifestDeployIntentTestSupport.readTrace(at: tracePath)
+        XCTAssertTrue(
+            ManifestDeployIntentTestSupport.traceContainsCommand(["git", "commit"], in: trace),
+            "Expected trace to record commit"
+        )
+        XCTAssertTrue(
+            ManifestDeployIntentTestSupport.traceContainsCommand(["receive-pack"], in: trace),
+            "Expected trace to record remote receive-pack"
+        )
+        XCTAssertTrue(
+            ManifestDeployIntentTestSupport.traceContainsCommand(["git", "fetch"], in: trace),
+            "Expected trace to record fetch"
+        )
+        XCTAssertTrue(
+            ManifestDeployIntentTestSupport.traceContainsCommand(["git", "rebase", "--abort"], in: trace),
+            "Expected trace to record rebase --abort"
+        )
     }
 
     func testDeploysTreeExcludedFromUnionAttributes() throws {
-        let git = TestPaths.git
+        let git = try makeTracedGit()
         let remote = try seedRemote(git: git, intents: [])
         let clone = tempDir + "/attributes"
-        try NativeTestWork.run { [self] in try git.clone(remote: remote, into: clone, credential: nil) }
+        try cloneRepository(git: git, remote: remote, into: clone)
         let engine = SyncEngine(
             gitService: AllowlistedRemoteGit(wrapping: git),
             manifestService: service,
@@ -83,6 +102,24 @@ extension ManifestDeployIntentTests {
         XCTAssertTrue(attributes.contains("manifest/categories/*.yaml merge=union"))
     }
 
+    private func makeTracedGit() throws -> GitService {
+        let tracePath = tempDir + "/git.trace"
+        let wrapperPath = tempDir + "/git-trace-wrapper.sh"
+        gitTracePath = tracePath
+        return try ManifestDeployIntentTestSupport.makeTracingGit(
+            wrapperPath: wrapperPath,
+            tracePath: tracePath,
+            askpassHelperPath: tempDir + "/git-askpass.sh"
+        )
+    }
+
+    private func cloneRepository(git: GitService, remote: String, into destination: String) throws {
+        try NativeTestWork.run {
+            try git.clone(remote: remote, into: destination, credential: nil)
+        }
+        try ManifestDeployIntentTestSupport.disableAutoMaintenance(inRepository: destination)
+    }
+
     private func assertIntentConflict(
         _ result: PullResult,
         file: StaticString = #filePath,
@@ -96,26 +133,17 @@ extension ManifestDeployIntentTests {
 
     private func seedRemote(git: GitService, intents: [DeployIntentRecord]) throws -> String {
         let remotePath = tempDir + "/remote-" + UUID().uuidString + ".git"
-        XCTAssertEqual(try runGit(["init", "--bare", remotePath]), 0)
+        try ManifestDeployIntentTestSupport.runScrubbedGit(["init", "--bare", "--initial-branch=main", remotePath])
+        try ManifestDeployIntentTestSupport.disableAutoMaintenance(inRepository: remotePath, bare: true)
         let remote = "file://" + remotePath
         let seed = tempDir + "/seed-" + UUID().uuidString
         try FileManager.default.createDirectory(atPath: seed, withIntermediateDirectories: true)
         try NativeTestWork.run { [self] in try git.initRepository(at: seed) }
+        try ManifestDeployIntentTestSupport.disableAutoMaintenance(inRepository: seed)
         try NativeTestWork.run { [self] in try git.setRemote(remote, at: seed) }
         try service.write(snapshot(intents), toRoot: seed)
         XCTAssertTrue(try NativeTestWork.run { [self] in try git.stageAllAndCommit(at: seed, message: "seed") })
         try NativeTestWork.run { [self] in try git.push(at: seed, credential: nil) }
         return remote
-    }
-
-    private func runGit(_ arguments: [String]) throws -> Int32 {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        process.arguments = arguments
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        try process.run()
-        process.waitUntilExit()
-        return process.terminationStatus
     }
 }
