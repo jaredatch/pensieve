@@ -126,7 +126,7 @@ Use system semantic colors for status indicators:
 
 | Status | Color | Usage |
 |--------|-------|-------|
-| Deployed/Linked | `Color.green` | Deploy status dot, "Linked" text |
+| Positive | `Color.green` | Examples: success checkmarks (import, updates, GitHub install results, saved tokens, healthy CLI settings), History's Installed and Current markers, update-available arrows, added-line counts and diff additions |
 | Warning | `Color.orange` | Unsaved changes, externally modified |
 | Error | `Color.red` | Failed deploy, errors |
 | Info | `Color.blue` | Informational badges |
@@ -536,7 +536,7 @@ Color(.textBackgroundColor)          // Editor background
 Color(.separatorColor)               // Custom separators (prefer Divider())
 
 Color.accentColor                    // Interactive elements (system accent)
-Color.green                          // Deployed status
+Color.green                          // Positive indicators (e.g. success checkmarks, History Installed/Current, update arrows, diff additions)
 Color.orange                         // Warning state
 Color.red                            // Error/destructive state
 ```
