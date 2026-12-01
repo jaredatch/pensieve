@@ -1,0 +1,2 @@
+paths = PensieveTests/ServiceTests/ManifestDeployIntentTests.swift PensieveTests/ServiceTests/ManifestDeployIntentConcurrencyTests.swift PensieveTests/ServiceTests/ManifestDeployIntentMaintenanceTests.swift PensieveTests/Fixtures/ Pensieve.xcodeproj/project.pbxproj
+behavior = none
