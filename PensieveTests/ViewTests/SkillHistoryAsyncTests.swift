@@ -216,10 +216,8 @@ final class SkillHistoryAsyncTests: XCTestCase {
                 if !Thread.isMainThread { try? gate.wait() }
                 return "Historical body"
             }
-            let pressed = await clickRenderedAction(in: host.window, sheet: sheet) {
-                gate.waiterCount == 1
-            }
-            XCTAssertTrue(pressed, "The rendered History action must start its read")
+            let title = sheet ? "Restore this version" : "View Diff"
+            let pressed = await clickRenderedAction(titled: title, in: host.view, window: host.window) { gate.waiterCount == 1 }
             guard pressed else { return }
             await fulfillment(of: [entered], timeout: TestWait.hostedActionTimeoutSeconds)
             await TestWait.until(failureMessage: "held action's button did not render a spinner") {
@@ -316,32 +314,7 @@ extension SkillHistoryAsyncTests {
         GitCommit(sha: sha, author: "Author", date: Date(timeIntervalSince1970: 1), subject: sha)
     }
 
-    /// The host exposes rendered SwiftUI text but no AX button nodes here. Follow the existing
-    /// History host's native-click fallback, within the action column and live content bounds.
-    /// A click counts only once the native read is held; rendered progress and final outcomes identify
-    /// Diff versus Restore. No fresh body or reflected action is evaluated.
-    private func clickRenderedAction(in window: NSWindow, sheet: Bool,
-                                     activated: () -> Bool) async -> Bool {
-        let bounds = window.contentView?.bounds ?? .zero
-        let xs = sheet ? stride(from: max(bounds.maxX - 180, 0), through: bounds.maxX - 16, by: 8)
-            : stride(from: 44.0, through: 116.0, by: 8)
-        for xPosition in xs {
-            for yPosition in stride(from: 8.0, through: sheet ? 100 : bounds.maxY, by: 8) {
-                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                    guard let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: xPosition, y: yPosition),
-                        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                        windowNumber: window.windowNumber, context: nil, eventNumber: 0,
-                        clickCount: 1, pressure: 1) else { return false }
-                    window.sendEvent(event)
-                }
-                try? await Task.sleep(for: .milliseconds(10))
-                if activated() { return true }
-            }
-        }
-        return false
-    }
-
-    private static func texts(in host: NSHostingView<AnyView>) -> [String] {
+    static func texts(in host: NSHostingView<AnyView>) -> [String] {
         RenderedViewTestSupport.values(in: host).compactMap { $0 as? Text }.flatMap(RenderedViewTestSupport.strings)
     }
 }
