@@ -32,6 +32,9 @@ struct CLIDeployHandler {
         } catch DeployIntentModelError.syncInProgress {
             return .failure("sync_running", "Sync is running. Try again when it finishes.",
                 hint: "Wait for sync to finish, then retry.", exit: 1, retryable: true)
+        } catch DeployIntentModelError.renamePending(let name) {
+            return .failure("deploy_failed", DeployIntentModelError.renamePending(name).localizedDescription,
+                hint: "Wait a moment, then run this command again.", exit: 1, retryable: true)
         } catch {
             return .failure("deploy_failed", error.localizedDescription, hint: "Open Pensieve to check the deployment.", exit: 1)
         }
