@@ -5,10 +5,10 @@ import XCTest
 
 @MainActor
 final class UpdateCheckDownloadTests: XCTestCase {
-    private var tempDir: String!
-    private var fileService: FileService!
-    private var container: ModelContainer!
-    private var context: ModelContext!
+    var tempDir: String!
+    var fileService: FileService!
+    var container: ModelContainer!
+    var context: ModelContext!
 
     override func setUpWithError() throws {
         tempDir = TestTemporaryDirectory.path + "PensieveUpdateCheckDownloadTests-\(UUID().uuidString)"
@@ -180,7 +180,7 @@ final class UpdateCheckDownloadTests: XCTestCase {
     }
 }
 
-private extension UpdateCheckDownloadTests {
+extension UpdateCheckDownloadTests {
     func writeThreeSkills(in repository: String, version: String) throws {
         try fileService.writeFile(
             at: repository + "/skills/alpha/SKILL.md",
@@ -218,14 +218,14 @@ private extension UpdateCheckDownloadTests {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func insertSkill(slug: String, repo: String, path: String,
+    func insertSkill(slug: String, repo: String, path: String, ref: String = "main",
                      installedCommit: String, installedTree: String,
                      lastCheckedHead: String?) -> Skill {
         let skill = Skill(name: slug.capitalized, skillDescription: slug, directoryName: slug)
         skill.installedOrigin = InstalledOrigin(
             repo: repo,
             path: path,
-            ref: "main",
+            ref: ref,
             installedCommit: installedCommit,
             installedTree: installedTree,
             contentHash: "sha256:installed",

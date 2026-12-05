@@ -72,6 +72,41 @@ final class ViewChangesCancellationTests: XCTestCase {
         assertLoadedFreshBody(viewChanges.state)
     }
 
+    func testCancelledTokenPreviewAllowsSubsequentTokenSignIn() async throws {
+        let fixture = try prepareRepositoryAndSkill()
+        let control = tempDir + "/token-control"
+        let scratchRoot = tempDir + "/token-preview-scratch"
+        let tokenTrace = control + "/token-trace"
+        let secret = "ghp_cancel_\(UUID().uuidString)"
+        try fileService.createDirectory(at: control)
+        defer { cleanupHeldProcesses(control: control) }
+
+        let wrapper = try writeHoldGitWrapper(control: control, pauseSlots: 1,
+                                              tokenTrace: (token: secret, file: tokenTrace))
+        let credentials = InMemoryCredentialStore()
+        try credentials.store(token: secret, username: "installer", forHost: CredentialHost.githubInstall)
+        let viewChanges = makeViewChangesModel(fixture: fixture, executablePath: wrapper,
+                                               scratchRoot: scratchRoot, credentials: credentials)
+
+        viewChanges.open(skillID: fixture.skill.id, context: context)
+        let first = try await waitForLiveGroup(control: control, index: 1)
+        viewChanges.close()
+        let stopped = await waitForGroupExit(parent: first.parent, helper: first.helper, seconds: 4)
+        XCTAssertTrue(stopped, "Cancelled token preview must stop git")
+
+        // Next call with a token must still sign in cleanly and load the diff.
+        viewChanges.open(skillID: fixture.skill.id, context: context)
+        let loaded = await waitForCondition(seconds: 10) {
+            if case .loaded = viewChanges.state { return true }
+            return false
+        }
+        XCTAssertTrue(loaded, "Subsequent token preview must succeed; state=\(viewChanges.state)")
+        assertLoadedFreshBody(viewChanges.state)
+        let receipts = try fileService.readFile(at: tokenTrace).split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertGreaterThanOrEqual(receipts.count, 3, "Cancelled first fetch plus two fetches of subsequent load")
+        XCTAssertTrue(receipts.allSatisfy { $0 == "received" }, "Every fetch must receive the token: \(receipts)")
+    }
+
     private func cleanupHeldProcesses(control: String) {
         for index in [1, 2] {
             try? fileService.writeFile(at: "\(control)/release-\(index)", content: "release")
@@ -189,25 +224,47 @@ private extension ViewChangesCancellationTests {
         return Fixture(storeRoot: storeRoot, skill: skill)
     }
 
-    func writeHoldGitWrapper(control: String) throws -> String {
+    private static let holdPythonScript = """
+    import os, sys, time
+    parent_file, helper_file, release_file = sys.argv[1], sys.argv[2], sys.argv[3]
+    def write_pid(path, pid):
+        tmp = path + '.tmp'
+        with open(tmp, 'w') as f:
+            f.write(str(pid))
+        os.replace(tmp, path)
+    child = os.fork()
+    if child == 0:
+        write_pid(helper_file, os.getpid())
+        while not os.path.exists(release_file):
+            time.sleep(0.01)
+        os._exit(0)
+    write_pid(parent_file, os.getpid())
+    os.waitpid(child, 0)
+    """
+
+    func writeHoldGitWrapper(control: String, pauseSlots: Int = 2,
+                             tokenTrace: (token: String, file: String)? = nil) throws -> String {
         let holdScript = control + "/hold.py"
-        try fileService.writeFile(at: holdScript, content: """
-        import os, sys, time
-        parent_file, helper_file, release_file = sys.argv[1], sys.argv[2], sys.argv[3]
-        def write_pid(path, pid):
-            tmp = path + '.tmp'
-            with open(tmp, 'w') as f:
-                f.write(str(pid))
-            os.replace(tmp, path)
-        child = os.fork()
-        if child == 0:
-            write_pid(helper_file, os.getpid())
-            while not os.path.exists(release_file):
-                time.sleep(0.01)
-            os._exit(0)
-        write_pid(parent_file, os.getpid())
-        os.waitpid(child, 0)
-        """)
+        try fileService.writeFile(at: holdScript, content: Self.holdPythonScript)
+        let tokenCheck: String
+        if let trace = tokenTrace {
+            tokenCheck = """
+            if [ "$cmd" = "fetch" ]; then
+              got=$("$GIT_ASKPASS" "Password for 'https://github.com': " 2>/dev/null || true)
+              if [ "$got" = '\(trace.token)' ]; then
+                printf 'received\\n' >> '\(trace.file)'
+              else
+                printf 'missing\\n' >> '\(trace.file)'
+              fi
+            fi
+            """
+        } else {
+            tokenCheck = ""
+        }
+        let secondPause = pauseSlots >= 2 ? """
+          elif mkdir '\(control)/pause-2' 2>/dev/null; then
+            exec /usr/bin/python3 '\(holdScript)' '\(control)/parent-2' '\(control)/helper-2' '\(control)/release-2'
+        """ : ""
         let wrapper = control + "/git-wrapper"
         try fileService.writeExecutableFile(at: wrapper, content: """
         #!/bin/sh
@@ -221,11 +278,11 @@ private extension ViewChangesCancellationTests {
             *) cmd="$arg"; break ;;
           esac
         done
+        \(tokenCheck)
         if [ "$cmd" = "fetch" ]; then
           if mkdir '\(control)/pause-1' 2>/dev/null; then
             exec /usr/bin/python3 '\(holdScript)' '\(control)/parent-1' '\(control)/helper-1' '\(control)/release-1'
-          elif mkdir '\(control)/pause-2' 2>/dev/null; then
-            exec /usr/bin/python3 '\(holdScript)' '\(control)/parent-2' '\(control)/helper-2' '\(control)/release-2'
+        \(secondPause)
           fi
         fi
         exec /usr/bin/git "$@"

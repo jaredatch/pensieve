@@ -5,10 +5,10 @@ import XCTest
 
 @MainActor
 final class PinnedDownloadScopeTests: XCTestCase {
-    private var tempDir: String!
-    private var fileService: FileService!
-    private var container: ModelContainer!
-    private var context: ModelContext!
+    var tempDir: String!
+    var fileService: FileService!
+    var container: ModelContainer!
+    var context: ModelContext!
 
     override func setUpWithError() throws {
         tempDir = TestTemporaryDirectory.path + "PensievePinnedScopeTests-\(UUID().uuidString)"
@@ -183,7 +183,7 @@ final class PinnedDownloadScopeTests: XCTestCase {
     }
 }
 
-private extension PinnedDownloadScopeTests {
+extension PinnedDownloadScopeTests {
     struct FilteredFixture {
         let repository: String
         let storeRoot: String
@@ -246,8 +246,8 @@ private extension PinnedDownloadScopeTests {
         return SeededInvalidPath(storeRoot: storeRoot, installer: installer, skill: skill)
     }
 
-    func prepareFilteredSkillFixture() throws -> FilteredFixture {
-        let repository = try seedFilteredRepository(version: "old")
+    func prepareFilteredSkillFixture(allowFilter: Bool = true) throws -> FilteredFixture {
+        let repository = try seedFilteredRepository(version: "old", allowFilter: allowFilter)
         let storeRoot = tempDir + "/store"
         let setupService = makeInstallService(
             git: GitService(fileService: fileService, askpassHelperPath: tempDir + "/setup-askpass"),
@@ -280,10 +280,12 @@ private extension PinnedDownloadScopeTests {
         )
     }
 
-    func seedFilteredRepository(version: String) throws -> String {
+    func seedFilteredRepository(version: String, allowFilter: Bool = true) throws -> String {
         let repository = tempDir + "/repository"
         _ = try ScopedGitHarness.rawGit(["init", "--initial-branch=main", repository])
-        _ = try ScopedGitHarness.rawGit(["-C", repository, "config", "uploadpack.allowFilter", "true"])
+        if allowFilter {
+            _ = try ScopedGitHarness.rawGit(["-C", repository, "config", "uploadpack.allowFilter", "true"])
+        }
         try fileService.writeFile(at: repository + "/.gitattributes", content: "* text eol=crlf\n")
         try fileService.writeFile(at: repository + "/skills/.gitattributes", content: "*.sh text eol=lf\n")
         try updateFilteredRepository(repository, version: version)
@@ -339,20 +341,13 @@ private extension PinnedDownloadScopeTests {
     }
 
     func makeInstallService(
-        git: GitService,
-        credentials: CredentialStoreProtocol = InMemoryCredentialStore(),
-        storeRoot: String,
-        scratchRoot: String
+        git: GitService, credentials: CredentialStoreProtocol = InMemoryCredentialStore(),
+        storeRoot: String, scratchRoot: String
     ) -> SkillInstallService {
         SkillInstallService(
-            gitService: git,
-            credentialStore: credentials,
-            fileService: fileService,
-            scratchRoot: scratchRoot,
-            storeRoot: storeRoot,
-            manifestService: ManifestService(fileService: fileService),
-            lockPath: tempDir + "/sync.lock",
-            now: { Date(timeIntervalSince1970: 1_850_000_000) },
+            gitService: git, credentialStore: credentials, fileService: fileService,
+            scratchRoot: scratchRoot, storeRoot: storeRoot, manifestService: ManifestService(fileService: fileService),
+            lockPath: tempDir + "/sync.lock", now: { Date(timeIntervalSince1970: 1_850_000_000) },
             remoteValidator: { ValidatedInstallRemote(repo: $0, cloneRemote: $0) }
         )
     }
