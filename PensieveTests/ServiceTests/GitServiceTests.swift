@@ -908,7 +908,11 @@ extension GitServiceTests {
                 }),
                 .init("downloadPinnedCommit", "fetch", {
                     try service.downloadPinnedCommit(remote: remote, commit: String(repeating: "a", count: 40),
-                                                     into: root, credential: credential)
+                                                     path: "skills/example", into: root, credential: credential)
+                }),
+                .init("downloadTrackedRef", "fetch", {
+                    try service.downloadTrackedRef(remote: remote, ref: "main", paths: [],
+                                                   into: root, credential: credential)
                 }),
                 .init("remoteHasCommits", "ls-remote", { _ = service.remoteHasCommits(remote: remote, credential: credential) }),
                 .init("remoteReferences", "ls-remote", {

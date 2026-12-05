@@ -37,7 +37,8 @@ enum UpdateCheckSchedule {
     }
 }
 
-protocol UpdateCheckGitServing: GitUsabilityProbing, GitShallowCloning, GitCommitReading, GitTreeReading, GitRemoteHeadReading {
+protocol UpdateCheckGitServing: GitUsabilityProbing, GitTrackedRefDownloading, GitCommitReading,
+                                GitTreeReading, GitRemoteHeadReading {
 
     @_disfavoredOverload
     func commitDate(at repositoryPath: String) throws -> Date
@@ -203,8 +204,46 @@ extension UpdateCheckService {
         let diagnostics = UpdateBatchDiagnostics(probe: { try gitService.probeUsability() })
         defer { if let evidence = diagnostics.evidence { report.gitUsability = evidence } }
         let checkedAt = now()
+        guard UpstreamHistoryService.isSafeRef(key.ref) else {
+            try writeError(errorMessage(UpdateCheckError.trackedRefNotFound(key.ref)),
+                           snapshots: snapshots, context: context)
+            return
+        }
         let credential = credentialStore.credential(forHost: CredentialHost.githubInstall)
-        let head: String
+        guard let head = resolveBatchHead(key: key, credential: credential,
+                                          diagnostics: diagnostics, report: &report) else { return }
+        switch head {
+        case let .failure(error):
+            try writeError(errorMessage(error), snapshots: snapshots, context: context)
+            return
+        case let .success(resolvedHead):
+            let pending = snapshots.filter { $0.lastCheckedHead != resolvedHead }
+            // Finish all source-wide network work before changing even the already-current skills.
+            if !pending.isEmpty {
+                do {
+                    let (commitDate, trees) = try readMovedHead(key: key, head: resolvedHead, snapshots: pending,
+                                                                credential: credential, diagnostics: diagnostics)
+                    try evaluateSkills(trees, head: resolvedHead, commitDate: commitDate,
+                                       checkedAt: checkedAt, context: context)
+                } catch {
+                    let failure = diagnostics.classify(error)
+                    if failure.environment {
+                        if report.environmentError == nil { report.environmentError = failure.error }
+                        return
+                    }
+                    try writeError(errorMessage(failure.error), snapshots: pending, context: context)
+                }
+            }
+            try updateCursor(key: key, head: resolvedHead, checkedAt: checkedAt, context: context)
+            for snapshot in snapshots where snapshot.lastCheckedHead == resolvedHead {
+                try writeUnmoved(snapshot: snapshot, checkedAt: checkedAt, context: context)
+            }
+        }
+    }
+
+    private func resolveBatchHead(key: BatchKey, credential: GitCredential?,
+                                  diagnostics: UpdateBatchDiagnostics,
+                                  report: inout UpdateCheckReport) -> Result<String, Error>? {
         do {
             let resolved = try gitService.remoteHead(
                 remote: key.cloneRemote,
@@ -213,42 +252,21 @@ extension UpdateCheckService {
             )
             report.reachedRemote = true
             diagnostics.recordUsable()
-            guard let resolved else { throw UpdateCheckError.trackedRefNotFound(key.ref) }
-            head = resolved
+            guard let resolved else { return .failure(UpdateCheckError.trackedRefNotFound(key.ref)) }
+            return .success(resolved)
         } catch {
             let failure = diagnostics.classify(error)
             if failure.environment {
                 if report.environmentError == nil { report.environmentError = failure.error }
-            } else {
-                try writeError(errorMessage(failure.error), snapshots: snapshots, context: context)
+                return nil
             }
-            return
-        }
-
-        let pending = snapshots.filter { $0.lastCheckedHead != head }
-        // Finish all source-wide network work before changing even the already-current skills.
-        if !pending.isEmpty {
-            do {
-                let (commitDate, trees) = try readMovedHead(key: key, head: head, snapshots: pending,
-                                                  credential: credential, diagnostics: diagnostics)
-                try evaluateSkills(trees, head: head, commitDate: commitDate, checkedAt: checkedAt, context: context)
-            } catch {
-                let failure = diagnostics.classify(error)
-                if failure.environment {
-                    if report.environmentError == nil { report.environmentError = failure.error }
-                    return
-                }
-                try writeError(errorMessage(failure.error), snapshots: pending, context: context)
-            }
-        }
-        try updateCursor(key: key, head: head, checkedAt: checkedAt, context: context)
-        for snapshot in snapshots where snapshot.lastCheckedHead == head {
-            try writeUnmoved(snapshot: snapshot, checkedAt: checkedAt, context: context)
+            return .failure(failure.error)
         }
     }
 
     func readMovedHead(key: BatchKey, head: String, snapshots: [Snapshot], credential: GitCredential?,
                        diagnostics: UpdateBatchDiagnostics,
+                       checkoutPaths: [String] = [],
                        retainingCheckout: ((UpdateCheckout) -> Void)? = nil) throws
         -> (Date, [(Snapshot, Result<String, Error>)]) {
         try prepareScratchRoot()
@@ -258,8 +276,8 @@ extension UpdateCheckService {
         defer { if !retained { try? fileService.deleteDirectory(at: sessionRoot) } }
         let checkout = sessionRoot + "/repository"
         diagnostics.beginNextGitOperation()
-        try gitService.cloneShallow(remote: key.cloneRemote, branch: key.ref,
-                                    into: checkout, credential: credential)
+        try gitService.downloadTrackedRef(remote: key.cloneRemote, ref: key.ref, paths: checkoutPaths,
+                                          into: checkout, credential: credential)
         guard try gitService.commitSHA(at: checkout) == head else {
             throw UpdateCheckError.repositoryMovedDuringCheck
         }

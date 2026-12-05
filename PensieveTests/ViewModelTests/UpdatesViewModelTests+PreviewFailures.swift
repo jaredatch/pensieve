@@ -109,11 +109,14 @@ private struct PreviewFailingGit: SkillInstallGitServing {
                                  into path: String, credential: GitCredential?) throws -> Bool? {
         try git.pinnedCommitIsReachable(commit, from: tip, remote: remote, into: path, credential: credential)
     }
-    func downloadPinnedCommit(remote: String, commit: String, into path: String,
+    func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
                               credential: GitCredential?) throws {
         if step == "unusable-clone" { throw GitError.unusable(.developerToolsMissing) }
-        if step == "clone" { throw GitError.repositoryUnreadable(path: path, detail: "remote: untrusted fetch text " + path) }
-        try git.downloadPinnedCommit(remote: remote, commit: commit, into: path, credential: credential)
+        if step == "clone" {
+            throw GitError.repositoryUnreadable(path: destination, detail: "remote: untrusted fetch text " + destination)
+        }
+        try git.downloadPinnedCommit(remote: remote, commit: commit, path: path,
+                                     into: destination, credential: credential)
     }
     func cloneShallow(remote: String, branch: String?, into path: String, credential: GitCredential?) throws {
         try git.cloneShallow(remote: remote, branch: branch, into: path, credential: credential)

@@ -18,8 +18,14 @@ protocol GitShallowCloning {
 
 protocol GitPinnedCommitDownloading {
     @_disfavoredOverload
-    func downloadPinnedCommit(remote: String, commit: String, into path: String,
+    func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
                               credential: GitCredential?) throws
+}
+
+protocol GitTrackedRefDownloading {
+    @_disfavoredOverload
+    func downloadTrackedRef(remote: String, ref: String, paths: [String], into destination: String,
+                            credential: GitCredential?) throws
 }
 
 protocol GitCommitReading {
@@ -72,12 +78,23 @@ extension GitShallowCloning {
 }
 
 extension GitPinnedCommitDownloading {
-    func downloadPinnedCommit(remote: String, commit: String, into path: String,
+    func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
                               credential: GitCredential?,
                               file: StaticString = #fileID, line: UInt = #line) throws {
         try GitThreadGuard.withCallSite(file: file, line: line) {
-            let operation: (String, String, String, GitCredential?) throws -> Void = self.downloadPinnedCommit
-            return try operation(remote, commit, path, credential)
+            let operation: (String, String, String, String, GitCredential?) throws -> Void = self.downloadPinnedCommit
+            return try operation(remote, commit, path, destination, credential)
+        }
+    }
+}
+
+extension GitTrackedRefDownloading {
+    func downloadTrackedRef(remote: String, ref: String, paths: [String], into destination: String,
+                            credential: GitCredential?,
+                            file: StaticString = #fileID, line: UInt = #line) throws {
+        try GitThreadGuard.withCallSite(file: file, line: line) {
+            let operation: (String, String, [String], String, GitCredential?) throws -> Void = self.downloadTrackedRef
+            return try operation(remote, ref, paths, destination, credential)
         }
     }
 }

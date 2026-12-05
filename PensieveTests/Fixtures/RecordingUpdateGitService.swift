@@ -30,9 +30,12 @@ final class RecordingUpdateGitService: UpdateCheckGitServing {
         return heads[remote]
     }
 
-    func cloneShallow(remote: String, branch: String?, into path: String,
-                      credential: GitCredential?) throws {
-        cloneCalls.append((remote, branch))
+    private(set) var downloadPaths: [[String]] = []
+
+    func downloadTrackedRef(remote: String, ref: String, paths: [String], into destination: String,
+                            credential: GitCredential?) throws {
+        cloneCalls.append((remote, ref))
+        downloadPaths.append(paths)
         if let error = cloneErrors[remote] { throw try confirmed(error) }
         receivedCredentials.append(credential)
         lastClonedRemote = remote

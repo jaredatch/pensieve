@@ -230,16 +230,18 @@ final class ViewChangesViewModel {
         let diff = operations.diffOperation
         do {
             let (preview, notes) = try await BlockingWork.run(priority: .userInitiated) {
-                try Task.checkCancellation()
-                let preview: PinnedSkillDiff
-                if let comparison { preview = try comparison.build() } else if let requested {
-                    preview = try diff(requested, container)
-                } else { throw SkillUpdateFlowError.skillNotFound }
-                let notes = preview.files.map { file in
-                    file.diff?.hunks.map { ViewChangesPresentation.lineNotes($0.lines) } ?? []
+                try GitCancellation.$isReadOnly.withValue(true) {
+                    try Task.checkCancellation()
+                    let preview: PinnedSkillDiff
+                    if let comparison { preview = try comparison.build() } else if let requested {
+                        preview = try diff(requested, container)
+                    } else { throw SkillUpdateFlowError.skillNotFound }
+                    let notes = preview.files.map { file in
+                        file.diff?.hunks.map { ViewChangesPresentation.lineNotes($0.lines) } ?? []
+                    }
+                    try Task.checkCancellation()
+                    return (preview, notes)
                 }
-                try Task.checkCancellation()
-                return (preview, notes)
             }
             guard sessionID == session, !Task.isCancelled else { return }
             guard validateHistory(context: context) else { return }

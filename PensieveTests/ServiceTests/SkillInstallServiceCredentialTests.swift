@@ -15,7 +15,7 @@ private final class RejectingInstallGitService: SkillInstallGitServing {
         throw cloneError
     }
 
-    func downloadPinnedCommit(remote: String, commit: String, into path: String,
+    func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
                               credential: GitCredential?) throws {
         receivedCredentials.append(credential)
         throw cloneError

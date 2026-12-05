@@ -8,7 +8,10 @@ extension SkillInstallService {
         pinned: Bool = false,
         body: (String, SkillCandidate) throws -> Result
     ) throws -> Result {
-        try withCheckout(source: source, credential: credential, pinned: pinned) { checkoutPath in
+        guard InstallRelativePathPolicy.isValid(candidate.path) else {
+            throw SkillInstallError.invalidRepositoryPath(candidate.path)
+        }
+        return try withCheckout(source: source, path: candidate.path, credential: credential, pinned: pinned) { checkoutPath in
             let refreshed = try discover(at: checkoutPath, path: candidate.path)
             guard let verified = refreshed.first, verified.treeHash == candidate.treeHash,
                   verified.slug == candidate.slug else {
@@ -49,7 +52,7 @@ extension SkillInstallService {
             }
             return try verify(checkout)
         }
-        return try withCheckout(source: source, credential: credential, preview: true, body: verify)
+        return try withCheckout(source: source, path: candidate.path, credential: credential, preview: true, body: verify)
     }
 
     /// Checks required nonempty name/description frontmatter and UTF-8 in the bounded prefix.
@@ -76,8 +79,9 @@ extension SkillInstallService {
         return bounded.count
     }
 
-    private func withCheckout<Result>(source: SkillFetchResult, credential: GitCredential?, preview: Bool = false,
-                                      pinned: Bool = false, body: (String) throws -> Result) throws -> Result {
+    private func withCheckout<Result>(source: SkillFetchResult, path: String, credential: GitCredential?,
+                                      preview: Bool = false, pinned: Bool = false,
+                                      body: (String) throws -> Result) throws -> Result {
         if preview || pinned, !GitService.isHistoryObjectID(source.headCommit) {
             throw SkillUpdateFlowError.missingPinnedUpdate
         }
@@ -94,7 +98,7 @@ extension SkillInstallService {
         try previewOperation(.fetch, enabled: preview) {
             if preview || pinned {
                 try downloadPinnedUpdate(remote: validatedRemote.cloneRemote, commit: source.headCommit,
-                                         into: checkoutPath)
+                                         path: path, into: checkoutPath)
             } else {
                 try cloneForInstall(remote: validatedRemote.cloneRemote, branch: source.ref,
                                     into: checkoutPath, credential: credential)

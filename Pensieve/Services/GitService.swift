@@ -735,7 +735,7 @@ extension GitService {
 
 extension GitService {
     private func revision(_ args: String..., at path: String) throws -> String {
-        let output = try runOrThrow(["-C", path, "rev-parse"] + args, in: nil)
+        let output = try runOrThrow(["-C", path, "rev-parse"] + args, in: nil, environment: Self.historyEnvironment)
         let value = output.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else {
             throw commandError(args: ["-C", path, "rev-parse"] + args, exitCode: output.exit,

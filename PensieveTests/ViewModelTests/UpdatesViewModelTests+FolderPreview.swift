@@ -222,7 +222,7 @@ extension UpdatesViewModelTests {
             try fileService.createSymlink(at: fixture.repository + "/" + relative, pointingTo: "/etc")
             fixture.skill.upstreamCommit = try commit(fixture.repository, message: "unsafe parent \(relative)")
             XCTAssertThrowsError(try nativePreview(fixture.service, skill: fixture.skill)) { error in
-                XCTAssertTrue(error.localizedDescription.contains("Unsafe upstream directory: \(relative)"))
+                XCTAssertEqual(error.localizedDescription, "Unsafe upstream directory: \(relative)")
                 XCTAssertFalse(error.localizedDescription.contains("install-scratch"))
             }
         }
