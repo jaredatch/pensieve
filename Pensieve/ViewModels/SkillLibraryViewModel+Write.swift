@@ -40,6 +40,7 @@ extension SkillLibraryViewModel {
     /// Filled when the synchronous deletion flow settles, before queued save callbacks can run.
     final class DeletionPresentation {
         var notice: DeletionNotice?
+        var refusedForPendingSave = false
         let presentsInWindow: Bool
         init(presentsInWindow: Bool = true) { self.presentsInWindow = presentsInWindow }
     }

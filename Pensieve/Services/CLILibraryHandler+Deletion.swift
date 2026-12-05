@@ -34,11 +34,16 @@ extension CLILibraryHandler {
         let presentation = SkillLibraryViewModel.DeletionPresentation(presentsInWindow: false)
         let completed = SkillDeletionFlow.delete(skill: skill, library: library, platformVM: platform,
             projects: projects, context: context, reportChanges: { changed = $0 }, presentation: presentation)
+        if presentation.refusedForPendingSave {
+            var envelope = CLIReply.failure("deletion_refused",
+                presentation.notice?.message ?? "Deletion did not complete.",
+                hint: "Wait a moment, then run this command again.", exit: 1, retryable: true).envelope
+            envelope.changed = false
+            envelope.data = try deletionFailureData(slug: slug, preview: preview, plan: data)
+            return CLIReply(envelope: envelope, exitCode: 1)
+        }
         if completed { runtime.upstreamHistory.remove(skillID: skillID) }
         await library.manifestSaves?.waitUntilIdle()
-        let remaining = try context.fetch(FetchDescriptor<Skill>()).first { $0.directoryName == slug }
-        let remainingPaths = preview.plannedRemovals.filter { files.fileExists(at: $0.artifactPath)
-            || files.isSymlink(at: $0.artifactPath) }.map(\.artifactPath)
         let waiting = library.manifestSaves?.deletionWaitsForRepair(slug) == true
         let message = [presentation.notice?.message, waiting ? ManifestSaveModel.waitingForRepairMessage : nil]
             .compactMap { $0 }.joined(separator: " ")
@@ -48,12 +53,19 @@ extension CLILibraryHandler {
                 hint: waiting ? "Repair the library file in Pensieve."
                     : "Inspect the remaining skill and deployments in Pensieve before retrying.", exit: 1).envelope
             envelope.changed = changed
-            envelope.data = .object(["plan": data, "skillRetained": .bool(remaining != nil),
-                "remainingDeployments": .array(remainingPaths.map(CLIValue.string))])
+            envelope.data = try deletionFailureData(slug: slug, preview: preview, plan: data)
             return CLIReply(envelope: envelope, exitCode: 1)
         }
         fields["warnings"] = .array(presentation.notice.map { [.string($0.message)] } ?? [])
         return success(.object(fields), changed: true)
+    }
+
+    private func deletionFailureData(slug: String, preview: SkillCleanupResult, plan: CLIValue) throws -> CLIValue {
+        let remaining = try context.fetch(FetchDescriptor<Skill>()).first { $0.directoryName == slug }
+        let remainingPaths = preview.plannedRemovals.filter { files.fileExists(at: $0.artifactPath)
+            || files.isSymlink(at: $0.artifactPath) }.map(\.artifactPath)
+        return .object(["plan": plan, "skillRetained": .bool(remaining != nil),
+            "remainingDeployments": .array(remainingPaths.map(CLIValue.string))])
     }
     private func deletionValue(_ skill: Skill, preview: SkillCleanupResult) throws -> [String: CLIValue] {
         let slug = skill.directoryName

@@ -91,6 +91,7 @@ enum SkillDeletionFlow {
             default: return false
             }
         }) != true else {
+            presentation.refusedForPendingSave = true
             presentation.notice = .failed("Pensieve is still saving this skill. Try deleting it again in a moment.")
             return false
         }
