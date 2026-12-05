@@ -1,0 +1,6 @@
+paths = Pensieve/Services/CLIDeployHandler.swift Pensieve/Services/CLILibraryHandler+Deletion.swift Pensieve/ViewModels/SkillDeletionFlow.swift Pensieve/ViewModels/SkillLibraryViewModel+Write.swift PensieveTests/ServiceTests/CLIDeployHandlerTests+PendingSave.swift PensieveTests/ServiceTests/CLILibraryHandlerTests+PendingSave.swift PensieveTests/Fixtures/ Pensieve.xcodeproj/project.pbxproj
+risk = Pensieve/ViewModels/SkillDeletionFlow.swift Pensieve/Services/CLILibraryHandler+Deletion.swift
+check.deploy = tests PensieveTests/CLIDeployHandlerTests/testDeployRefusedWhileARenameSavesSaysRetry
+check.delete = tests PensieveTests/CLILibraryHandlerTests/testBuiltDeleteRefusedWhileASkillSavesSaysRetry
+mutation.deploy = .slipway/mutations/deploy.patch
+mutation.delete = .slipway/mutations/delete.patch
