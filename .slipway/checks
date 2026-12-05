@@ -1,0 +1,17 @@
+paths = PensieveTests/Fixtures/StoreWriteCrashProbe.swift PensieveTests/Fixtures/StoreWriteCrashProbe+Volume.swift PensieveTests/ServiceTests/StoreWriteCrashProbeBusyVolumeTests.swift PensieveTests/ServiceTests/StoreWriteCrashProbeUnmountTests.swift docs/TESTING.md Pensieve.xcodeproj/project.pbxproj
+risk = PensieveTests/Fixtures/StoreWriteCrashProbe+Volume.swift PensieveTests/ServiceTests/StoreWriteCrashProbeBusyVolumeTests.swift
+behavior = none
+check.busy = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/StoreWriteCrashProbeBusyVolumeTests/testVolumeHeldBusyIsStillUnmounted'
+check.unreadable = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/StoreWriteCrashProbeBusyVolumeTests/testVolumeWhoseToolOutputCannotBeReadIsStillMountedAndUnmounted'
+check.grace = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/StoreWriteCrashProbeUnmountTests/testVolumeThatComesFreeInTheGracePeriodIsNotForced'
+check.forced = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/StoreWriteCrashProbeUnmountTests/testVolumeThatStaysBusyIsForcedOnceAfterTheGracePeriod'
+check.failure = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/StoreWriteCrashProbeUnmountTests/testUnmountThatFailsEvenForcedIsARecordedFailureWithBothOutputs'
+check.toolerror = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/StoreWriteCrashProbeUnmountTests/testRealToolErrorsCarryTheToolsOwnStatusAndOutput'
+check.callers = run bash -c 'grep -q "StoreWriteCrashProbe.*about two seconds.*forces the unmount once.*exit status and output" docs/TESTING.md && ./script/test.sh --filter PensieveTests/ManifestAtomicWriteTests/testManifestBuildTempLivesOutsideStoreRoot && ./script/test.sh --filter PensieveTests/ManifestAtomicWriteTests/testWriteBootstrapsFreshStoreRoot && ./script/test.sh --filter PensieveTests/FileServiceTests/testPublicationAcrossDevicesRefusesWithoutCopying && ./script/test.sh --filter PensieveTests/SyncBytePreservationTests/testControlPreparationRefusesMetadataOnAnotherVolumeBeforeWriting && ./script/test.sh --filter PensieveTests/SyncBytePreservationTests/testSkillWriterCrashPointsNeverStageIntermediates && ./script/test.sh --filter PensieveTests/SkillInstallServiceTests/testOtherVolumeInstallImportUpdateSurviveLaunch'
+mutation.busy = .slipway/mutations/guide.patch
+mutation.unreadable = .slipway/mutations/guide.patch
+mutation.grace = .slipway/mutations/guide.patch
+mutation.forced = .slipway/mutations/guide.patch
+mutation.failure = .slipway/mutations/guide.patch
+mutation.toolerror = .slipway/mutations/guide.patch
+mutation.callers = .slipway/mutations/guide.patch
