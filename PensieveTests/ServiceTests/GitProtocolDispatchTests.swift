@@ -149,9 +149,9 @@ final class GitProtocolDispatchTests: XCTestCase {
         let service: SkillInstallGitServing = operations
         expectCalled("cloneShallow(remote,branch,into,credential)",
             try service.cloneShallow(remote: "fixture", branch: "main", into: "fixture", credential: .sshAgent))
-        expectCalled("downloadPinnedCommit(remote,commit,into,credential)",
+        expectCalled("downloadPinnedCommit(remote,commit,path,into,credential)",
             try service.downloadPinnedCommit(remote: "fixture", commit: String(repeating: "a", count: 40),
-                                             into: "fixture", credential: .sshAgent))
+                                             path: "skills/demo", into: "fixture", credential: .sshAgent))
         expectCalled("remoteHead(remote,ref,credential)",
             try service.remoteHead(remote: "fixture", ref: "main", credential: .sshAgent))
         expectCalled("pinnedCommitIsReachable(_,from,remote,into,credential)",
@@ -162,7 +162,7 @@ final class GitProtocolDispatchTests: XCTestCase {
         expectCalled("currentBranch(at)", try service.currentBranch(at: "fixture"))
         XCTAssertEqual(operations.calls, [
             "cloneShallow(remote,branch,into,credential)",
-            "downloadPinnedCommit(remote,commit,into,credential)",
+            "downloadPinnedCommit(remote,commit,path,into,credential)",
             "remoteHead(remote,ref,credential)",
             "pinnedCommitIsReachable(_,from,remote,into,credential)",
             "commitSHA(at)",
@@ -175,8 +175,8 @@ final class GitProtocolDispatchTests: XCTestCase {
         let operations = GitDispatchOperations()
         let service: UpdateCheckGitServing = operations
         expectCalled("probeUsability()", try service.probeUsability())
-        expectCalled("cloneShallow(remote,branch,into,credential)",
-            try service.cloneShallow(remote: "fixture", branch: "main", into: "fixture", credential: .sshAgent))
+        expectCalled("downloadTrackedRef(remote,ref,paths,into,credential)",
+            try service.downloadTrackedRef(remote: "fixture", ref: "main", paths: [], into: "fixture", credential: .sshAgent))
         expectCalled("commitSHA(at)", try service.commitSHA(at: "fixture"))
         expectCalled("treeHash(at,path)", try service.treeHash(at: "fixture", path: "fixture"))
         expectCalled("remoteHead(remote,ref,credential)",
@@ -184,7 +184,7 @@ final class GitProtocolDispatchTests: XCTestCase {
         expectCalled("commitDate(at)", try service.commitDate(at: "fixture"))
         XCTAssertEqual(operations.calls, [
             "probeUsability()",
-            "cloneShallow(remote,branch,into,credential)",
+            "downloadTrackedRef(remote,ref,paths,into,credential)",
             "commitSHA(at)",
             "treeHash(at,path)",
             "remoteHead(remote,ref,credential)",

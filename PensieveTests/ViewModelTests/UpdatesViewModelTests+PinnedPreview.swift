@@ -199,13 +199,14 @@ final class PinnedPreviewGit: SkillInstallGitServing {
         return try git.pinnedCommitIsReachable(commit, from: tip, remote: remote, into: path, credential: credential)
     }
 
-    func downloadPinnedCommit(remote: String, commit: String, into path: String,
+    func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
                               credential: GitCredential?) throws {
         calls += 1
         downloadedCommits.append(commit)
         downloadCredentials.append(credential)
         if let failure { throw failure }
-        try git.downloadPinnedCommit(remote: remote, commit: commit, into: path, credential: credential)
+        try git.downloadPinnedCommit(remote: remote, commit: commit, path: path,
+                                     into: destination, credential: credential)
     }
 
     func cloneShallow(remote: String, branch: String?, into path: String, credential: GitCredential?) throws {

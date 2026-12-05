@@ -16,10 +16,11 @@ extension SkillInstallService {
         }
     }
 
-    func downloadPinnedUpdate(remote: String, commit: String, into path: String) throws {
+    func downloadPinnedUpdate(remote: String, commit: String, path: String, into destination: String) throws {
         let credential = credentialStore.credential(forHost: CredentialHost.githubInstall)
         do {
-            try gitService.downloadPinnedCommit(remote: remote, commit: commit, into: path, credential: credential)
+            try gitService.downloadPinnedCommit(remote: remote, commit: commit, path: path,
+                                                into: destination, credential: credential)
         } catch PinnedCommitFetchError.unavailable {
             throw SkillUpdateFlowError.pinnedCommitUnavailable(String(commit.prefix(7)))
         } catch {

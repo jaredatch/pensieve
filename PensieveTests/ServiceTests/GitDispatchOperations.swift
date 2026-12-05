@@ -227,10 +227,16 @@ final class GitDispatchOperations: GitServiceProtocol, FastForwardGitService,
         throw GitDispatchCalled.operation("fastForwardOnly(at,credential)")
     }
 
-    func downloadPinnedCommit(remote: String, commit: String, into path: String,
+    func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
                               credential: GitCredential?) throws {
-        calls.append("downloadPinnedCommit(remote,commit,into,credential)")
-        throw GitDispatchCalled.operation("downloadPinnedCommit(remote,commit,into,credential)")
+        calls.append("downloadPinnedCommit(remote,commit,path,into,credential)")
+        throw GitDispatchCalled.operation("downloadPinnedCommit(remote,commit,path,into,credential)")
+    }
+
+    func downloadTrackedRef(remote: String, ref: String, paths: [String], into destination: String,
+                            credential: GitCredential?) throws {
+        calls.append("downloadTrackedRef(remote,ref,paths,into,credential)")
+        throw GitDispatchCalled.operation("downloadTrackedRef(remote,ref,paths,into,credential)")
     }
 
     func pinnedCommitIsReachable(_ commit: String, from tip: String, remote: String,

@@ -28,7 +28,7 @@ extension GitService {
     @_disfavoredOverload
     func commitDate(at repositoryPath: String) throws -> Date {
         let args = ["-C", repositoryPath, "show", "-s", "--format=%cI", "HEAD"]
-        let output = try runOrThrow(args, in: nil)
+        let output = try runOrThrow(args, in: nil, environment: Self.historyEnvironment)
         let value = output.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let date = ISO8601DateFormatter().date(from: value) else {
             throw commandError(args: args, exitCode: output.exit,
