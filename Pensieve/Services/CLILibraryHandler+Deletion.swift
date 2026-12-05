@@ -35,12 +35,8 @@ extension CLILibraryHandler {
         let completed = SkillDeletionFlow.delete(skill: skill, library: library, platformVM: platform,
             projects: projects, context: context, reportChanges: { changed = $0 }, presentation: presentation)
         if presentation.refusedForPendingSave {
-            var envelope = CLIReply.failure("deletion_refused",
-                presentation.notice?.message ?? "Deletion did not complete.",
-                hint: "Wait a moment, then run this command again.", exit: 1, retryable: true).envelope
-            envelope.changed = false
-            envelope.data = try deletionFailureData(slug: slug, preview: preview, plan: data)
-            return CLIReply(envelope: envelope, exitCode: 1)
+            return try pendingSaveDeletionRefusal(slug: slug, library: library,
+                presentation: presentation, preview: preview, plan: data)
         }
         if completed { runtime.upstreamHistory.remove(skillID: skillID) }
         await library.manifestSaves?.waitUntilIdle()
@@ -58,6 +54,21 @@ extension CLILibraryHandler {
         }
         fields["warnings"] = .array(presentation.notice.map { [.string($0.message)] } ?? [])
         return success(.object(fields), changed: true)
+    }
+
+    private func pendingSaveDeletionRefusal(
+        slug: String, library: SkillLibraryViewModel, presentation: SkillLibraryViewModel.DeletionPresentation,
+        preview: SkillCleanupResult, plan: CLIValue
+    ) throws -> CLIReply {
+        let damaged = library.manifestSaves?.libraryDamaged == true
+        var envelope = CLIReply.failure("deletion_refused",
+            presentation.notice?.message ?? "Deletion did not complete.",
+            hint: damaged ? "Repair the library file in Pensieve, then run this command again."
+                : "Wait a moment, then run this command again.",
+            exit: 1, retryable: !damaged).envelope
+        envelope.changed = false
+        envelope.data = try deletionFailureData(slug: slug, preview: preview, plan: plan)
+        return CLIReply(envelope: envelope, exitCode: 1)
     }
 
     private func deletionFailureData(slug: String, preview: SkillCleanupResult, plan: CLIValue) throws -> CLIValue {

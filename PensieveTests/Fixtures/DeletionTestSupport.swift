@@ -240,6 +240,7 @@ final class RecordingDeletionManifest: ManifestSnapshotting {
     init(files: FileServiceProtocol? = nil) { self.files = files }
     var failingWrites: Set<Int> = []
     var failingRebuildSnapshots = 0
+    var damagedRead = false
     private(set) var snapshots: [ManifestSnapshot] = []
     private var writeNumber = 0
 
@@ -274,7 +275,8 @@ final class RecordingDeletionManifest: ManifestSnapshotting {
     }
 
     func read(fromRoot root: String) throws -> ManifestSnapshot {
-        snapshots.last ?? ManifestSnapshot(schemaVersion: 3, categories: [], projects: [], skills: [])
+        if damagedRead { throw ManifestError.damaged }
+        return snapshots.last ?? ManifestSnapshot(schemaVersion: 3, categories: [], projects: [], skills: [])
     }
 }
 

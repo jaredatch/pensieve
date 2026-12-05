@@ -92,7 +92,11 @@ enum SkillDeletionFlow {
             }
         }) != true else {
             presentation.refusedForPendingSave = true
-            presentation.notice = .failed("Pensieve is still saving this skill. Try deleting it again in a moment.")
+            let message = library.manifestSaves?.libraryDamaged == true
+                ? "Pensieve is still saving this skill. \(ManifestSaveModel.waitingForRepairMessage) "
+                    + "Delete the skill again after the repair."
+                : "Pensieve is still saving this skill. Try deleting it again in a moment."
+            presentation.notice = .failed(message)
             return false
         }
         return true

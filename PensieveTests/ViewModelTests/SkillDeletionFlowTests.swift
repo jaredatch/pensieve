@@ -19,7 +19,7 @@ final class SkillDeletionFlowTests: XCTestCase {
         let project: Project
     }
 
-    private func fixture(slug: String = "alpha") throws -> Fixture {
+    func fixture(slug: String = "alpha") throws -> Fixture {
         let context = ModelContext(try AppRuntime.makeContainer(
             configuration: ModelConfiguration(isStoredInMemoryOnly: true)))
         let skill = Skill(name: "Alpha", directoryName: slug)
@@ -58,7 +58,7 @@ final class SkillDeletionFlowTests: XCTestCase {
                        platform: platform, watcher: watcher, counter: counter, project: project)
     }
 
-    private func seedAllState(_ f: Fixture) throws {
+    func seedAllState(_ f: Fixture) throws {
         f.context.insert(MachineDeployIntent(machineID: UUID().uuidString,
                                              skillSlug: f.skill.directoryName, platformRaw: "codex"))
         f.context.insert(MachineDeployIntent(
