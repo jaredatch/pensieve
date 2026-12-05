@@ -1,0 +1,12 @@
+diff --git a/Pensieve/ViewModels/ViewChangesViewModel.swift b/Pensieve/ViewModels/ViewChangesViewModel.swift
+--- a/Pensieve/ViewModels/ViewChangesViewModel.swift
++++ b/Pensieve/ViewModels/ViewChangesViewModel.swift
+@@ -230,7 +230,7 @@
+         let diff = operations.diffOperation
+         do {
+             let (preview, notes) = try await BlockingWork.run(priority: .userInitiated) {
+-                try GitCancellation.$isReadOnly.withValue(true) {
++                try GitCancellation.$isReadOnly.withValue(false) {
+                     try Task.checkCancellation()
+                     let preview: PinnedSkillDiff
+                     if let comparison { preview = try comparison.build() } else if let requested {

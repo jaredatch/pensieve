@@ -1,0 +1,27 @@
+diff --git a/Pensieve/Services/UpdateCheckService.swift b/Pensieve/Services/UpdateCheckService.swift
+--- a/Pensieve/Services/UpdateCheckService.swift
++++ b/Pensieve/Services/UpdateCheckService.swift
+@@ -276,7 +276,7 @@
+         defer { if !retained { try? fileService.deleteDirectory(at: sessionRoot) } }
+         let checkout = sessionRoot + "/repository"
+         diagnostics.beginNextGitOperation()
+-        try gitService.downloadTrackedRef(remote: key.cloneRemote, ref: key.ref, paths: checkoutPaths,
++        try gitService.downloadTrackedRef(remote: key.cloneRemote, ref: head, paths: checkoutPaths,
+                                           into: checkout, credential: credential)
+         guard try gitService.commitSHA(at: checkout) == head else {
+             throw UpdateCheckError.repositoryMovedDuringCheck
+diff --git a/Pensieve/Services/GitService+PinnedFetch.swift b/Pensieve/Services/GitService+PinnedFetch.swift
+--- a/Pensieve/Services/GitService+PinnedFetch.swift
++++ b/Pensieve/Services/GitService+PinnedFetch.swift
+@@ -92,9 +92,10 @@
+ 
+     private func fetchTrackedRefTip(remote: String, ref: String, repositoryPath: String,
+                                     credential: GitCredential?) throws {
++        let targetRef = Self.isHistoryObjectID(ref) ? ref : "refs/heads/\(ref)"
+         let branchArgs = [
+             "-C", repositoryPath, "fetch", "--quiet", "--no-tags", "--filter=blob:none", "--depth", "1",
+-            "--recurse-submodules=no", "--", remote, "refs/heads/\(ref)"
++            "--recurse-submodules=no", "--", remote, targetRef
+         ]
+         let branchFetch = try run(branchArgs, in: nil, credential: credential, environment: Self.historyEnvironment)
+         if branchFetch.exit == 0 { return }

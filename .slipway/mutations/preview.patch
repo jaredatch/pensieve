@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/SkillInstallService+Checkout.swift b/Pensieve/Services/SkillInstallService+Checkout.swift
+--- a/Pensieve/Services/SkillInstallService+Checkout.swift
++++ b/Pensieve/Services/SkillInstallService+Checkout.swift
+@@ -52,7 +52,7 @@
+             }
+             return try verify(checkout)
+         }
+-        return try withCheckout(source: source, path: candidate.path, credential: credential, preview: true, body: verify)
++        return try withCheckout(source: source, path: "", credential: credential, preview: true, body: verify)
+     }
+ 
+     /// Checks required nonempty name/description frontmatter and UTF-8 in the bounded prefix.

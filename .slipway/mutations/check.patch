@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Services/UpdateCheckService.swift b/Pensieve/Services/UpdateCheckService.swift
+--- a/Pensieve/Services/UpdateCheckService.swift
++++ b/Pensieve/Services/UpdateCheckService.swift
+@@ -222,7 +222,8 @@
+             if !pending.isEmpty {
+                 do {
+                     let (commitDate, trees) = try readMovedHead(key: key, head: resolvedHead, snapshots: pending,
+-                                                                credential: credential, diagnostics: diagnostics)
++                                                                credential: credential, diagnostics: diagnostics,
++                                                                checkoutPaths: pending.map(\.origin.path))
+                     try evaluateSkills(trees, head: resolvedHead, commitDate: commitDate,
+                                        checkedAt: checkedAt, context: context)
+                 } catch {

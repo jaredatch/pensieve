@@ -1,0 +1,49 @@
+diff --git a/Pensieve/Services/SkillInstallService+Checkout.swift b/Pensieve/Services/SkillInstallService+Checkout.swift
+--- a/Pensieve/Services/SkillInstallService+Checkout.swift
++++ b/Pensieve/Services/SkillInstallService+Checkout.swift
+@@ -8,9 +8,6 @@
+         pinned: Bool = false,
+         body: (String, SkillCandidate) throws -> Result
+     ) throws -> Result {
+-        guard InstallRelativePathPolicy.isValid(candidate.path) else {
+-            throw SkillInstallError.invalidRepositoryPath(candidate.path)
+-        }
+         return try withCheckout(source: source, path: candidate.path, credential: credential, pinned: pinned) { checkoutPath in
+             let refreshed = try discover(at: checkoutPath, path: candidate.path)
+             guard let verified = refreshed.first, verified.treeHash == candidate.treeHash,
+diff --git a/Pensieve/Services/SkillUpdatePlan.swift b/Pensieve/Services/SkillUpdatePlan.swift
+--- a/Pensieve/Services/SkillUpdatePlan.swift
++++ b/Pensieve/Services/SkillUpdatePlan.swift
+@@ -60,9 +60,6 @@
+             guard let origin = skill.installedOrigin, skill.hasLinkedOrigin else {
+                 throw SkillUpdateFlowError.missingPinnedUpdate
+             }
+-            guard InstallRelativePathPolicy.isValid(origin.path) else {
+-                throw SkillInstallError.invalidRepositoryPath(origin.path)
+-            }
+             guard let remote = validateRemote(origin.repo) else { throw UpdateCheckError.unsupportedRepositoryRemote }
+             batches[BatchKey(repo: remote.repo, cloneRemote: remote.cloneRemote, ref: origin.ref), default: []]
+                 .append(makeSnapshot(skill: skill, origin: origin))
+diff --git a/Pensieve/Services/GitService+PinnedFetch.swift b/Pensieve/Services/GitService+PinnedFetch.swift
+--- a/Pensieve/Services/GitService+PinnedFetch.swift
++++ b/Pensieve/Services/GitService+PinnedFetch.swift
+@@ -35,9 +35,6 @@
+     func downloadPinnedCommit(remote: String, commit: String, path: String, into destination: String,
+                               credential: GitCredential?) throws {
+         guard Self.isHistoryObjectID(commit) else { throw PinnedCommitFetchError.invalidCommit }
+-        guard InstallRelativePathPolicy.isValid(path) else {
+-            throw SkillInstallError.invalidRepositoryPath(path)
+-        }
+         try runOrThrow(["init", "--quiet", "--", destination], in: nil, environment: Self.historyEnvironment)
+         let args = [
+             "-C", destination, "fetch", "--quiet", "--no-tags", "--filter=blob:none", "--depth", "1",
+@@ -75,9 +72,6 @@
+         guard UpstreamHistoryService.isSafeRef(ref) else {
+             throw UpdateCheckError.trackedRefNotFound(ref)
+         }
+-        if let invalid = paths.first(where: { !InstallRelativePathPolicy.isValid($0) }) {
+-            throw SkillInstallError.invalidRepositoryPath(invalid)
+-        }
+         try runOrThrow(["init", "--quiet", "--", destination], in: nil, environment: Self.historyEnvironment)
+         try fetchTrackedRefTip(remote: remote, ref: ref, repositoryPath: destination, credential: credential)
+         let fetchedCommit = try resolvedFetchHeadCommit(at: destination)

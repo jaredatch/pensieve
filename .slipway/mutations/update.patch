@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/SkillInstallService+Checkout.swift b/Pensieve/Services/SkillInstallService+Checkout.swift
+--- a/Pensieve/Services/SkillInstallService+Checkout.swift
++++ b/Pensieve/Services/SkillInstallService+Checkout.swift
+@@ -11,7 +11,7 @@
+         guard InstallRelativePathPolicy.isValid(candidate.path) else {
+             throw SkillInstallError.invalidRepositoryPath(candidate.path)
+         }
+-        return try withCheckout(source: source, path: candidate.path, credential: credential, pinned: pinned) { checkoutPath in
++        return try withCheckout(source: source, path: "", credential: credential, pinned: pinned) { checkoutPath in
+             let refreshed = try discover(at: checkoutPath, path: candidate.path)
+             guard let verified = refreshed.first, verified.treeHash == candidate.treeHash,
+                   verified.slug == candidate.slug else {

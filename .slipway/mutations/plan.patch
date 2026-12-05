@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/SkillUpdatePlan.swift b/Pensieve/Services/SkillUpdatePlan.swift
+--- a/Pensieve/Services/SkillUpdatePlan.swift
++++ b/Pensieve/Services/SkillUpdatePlan.swift
+@@ -38,7 +38,7 @@
+             let diagnostics = UpdateBatchDiagnostics(probe: { try gitService.probeUsability() })
+             let (date, trees) = try readMovedHead(key: key, head: head, snapshots: snapshots,
+                 credential: credential, diagnostics: diagnostics,
+-                checkoutPaths: snapshots.map(\.origin.path), retainingCheckout: { checkout in
++                checkoutPaths: [""], retainingCheckout: { checkout in
+                     for snapshot in snapshots { checkouts[snapshot.id] = checkout }
+                 })
+             for (snapshot, treeResult) in trees {
