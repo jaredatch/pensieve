@@ -10,6 +10,7 @@ import XCTest
 /// and intercepts no process outside these helper children.
 struct StoreWriteCrashProbe {
     let library: String
+    var readToolOutput: (String) throws -> Data = { try FileService().readData(at: $0) }
 
     func intermediate() throws -> String { try FileService().readFile(at: library + ".path") }
 

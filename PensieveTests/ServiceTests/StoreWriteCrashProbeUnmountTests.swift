@@ -82,8 +82,8 @@ final class StoreWriteCrashProbeUnmountTests: XCTestCase {
         XCTAssertEqual(forcedRuns.count, 1, "Expected exactly one forced detach")
         let lastRun = try XCTUnwrap(calls.last)
         XCTAssertEqual(lastRun.arguments, ["detach", "-force", mountFolder], "Forced detach must be the last run")
-        XCTAssertGreaterThanOrEqual(lastRun.time, 2.0, "Forced detach must wait at least 2.0 s")
-        XCTAssertLessThanOrEqual(lastRun.time, 2.5, "Forced detach must occur within 2.5 s")
+        XCTAssertGreaterThanOrEqual(lastRun.time, 2.0, "Forced detach must follow at least 2.0 s of waits")
+        XCTAssertLessThanOrEqual(lastRun.time, 2.5, "Forced detach must occur within 2.5 s of waits")
         for earlier in calls.dropLast() {
             XCTAssertEqual(earlier.arguments, ["detach", mountFolder])
         }

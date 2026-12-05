@@ -27,11 +27,18 @@ extension StoreWriteCrashProbe {
         var errorDescription: String? { description }
     }
 
+    /// Waits between plain `hdiutil detach` attempts (six plain attempts in total).
+    /// Their sum is 2.0 s of waits between tries; each `hdiutil` run adds its own time on top,
+    /// so there is no wall-clock bound on unmount.
     static let detachRetryWaits: [TimeInterval] = [0.1, 0.2, 0.4, 0.6, 0.7]
 
     /// Mounts only a new fixture image beside this probe; the real system allocator chooses its temp location.
-    /// Unmounting retries plain detach for two seconds before forcing detach, and records the command's
-    /// status and output if that also fails.
+    /// Unmounting retries every failed plain `hdiutil detach` attempt—whether `hdiutil` exited non-zero for
+    /// any reason or could not be started, not limited to "Resource busy"—across six plain attempts separated
+    /// by `detachRetryWaits` (`[0.1, 0.2, 0.4, 0.6, 0.7]`, 2.0 s of waits between tries; each `hdiutil` run adds
+    /// its own time on top, so there is no wall-clock bound). After the last plain failure, it tries
+    /// `hdiutil detach -force` once and records a single test failure with the last plain and forced attempts
+    /// if that also fails.
     func withVolume(_ body: (String) throws -> Void) throws {
         let volume = try attachVolume()
         defer { detachVolume(volume) }
@@ -101,8 +108,11 @@ extension StoreWriteCrashProbe {
             try? fileService.deleteFile(at: stderrPath)
         }
 
-        guard let stdoutHandle = FileHandle(forWritingAtPath: stdoutPath),
-              let stderrHandle = FileHandle(forWritingAtPath: stderrPath) else {
+        guard let stdoutHandle = FileHandle(forWritingAtPath: stdoutPath) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        guard let stderrHandle = FileHandle(forWritingAtPath: stderrPath) else {
+            try? stdoutHandle.close()
             throw CocoaError(.fileWriteUnknown)
         }
 
@@ -113,25 +123,35 @@ extension StoreWriteCrashProbe {
         process.standardError = stderrHandle
         do {
             try process.run()
-            process.waitUntilExit()
         } catch {
             try? stdoutHandle.close()
             try? stderrHandle.close()
             throw error
         }
-        try stdoutHandle.close()
-        try stderrHandle.close()
 
-        let stdoutData = try fileService.readData(at: stdoutPath)
-        let stderrData = try fileService.readData(at: stderrPath)
-        let stdout = String(bytes: stdoutData, encoding: .utf8) ?? String(bytes: stdoutData, encoding: .isoLatin1) ?? ""
-        let stderr = String(bytes: stderrData, encoding: .utf8) ?? String(bytes: stderrData, encoding: .isoLatin1) ?? ""
+        process.waitUntilExit()
+        try? stdoutHandle.close()
+        try? stderrHandle.close()
+
+        let stdout = readCapturedOutput(at: stdoutPath)
+        let stderr = readCapturedOutput(at: stderrPath)
         return DiskToolResult(
             arguments: arguments,
             status: process.terminationStatus,
             stdout: stdout,
             stderr: stderr
         )
+    }
+
+    private func readCapturedOutput(at path: String) -> String {
+        do {
+            let data = try readToolOutput(path)
+            return String(bytes: data, encoding: .utf8)
+                ?? String(bytes: data, encoding: .isoLatin1)
+                ?? ""
+        } catch {
+            return "<unreadable output: \(error)>"
+        }
     }
 
     private static func runDetachAttempt(
