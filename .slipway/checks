@@ -1,0 +1,6 @@
+paths = Pensieve/ViewModels/SkillDeletionFlow.swift Pensieve/Services/CLILibraryHandler+Deletion.swift PensieveTests/ Pensieve.xcodeproj/project.pbxproj
+risk = Pensieve/ViewModels/SkillDeletionFlow.swift Pensieve/Services/CLILibraryHandler+Deletion.swift
+check.window = tests PensieveTests/SkillDeletionFlowTests/testDeleteRefusedForAQueuedSaveSaysRepairWhileTheLibraryIsDamaged
+check.delete = tests PensieveTests/CLILibraryHandlerTests/testBuiltDeleteRefusedForAQueuedSaveSaysRepairWhileTheLibraryIsDamaged
+mutation.window = .slipway/mutations/window.patch
+mutation.delete = .slipway/mutations/delete.patch
