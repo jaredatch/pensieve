@@ -1,0 +1,8 @@
+paths = script/test_shards.py script/test_shards_self_test.py docs/TESTING.md
+behavior = none
+check.heavy = run python3 -B script/test_shards_self_test.py ShardPlanTests.test_heavy_classes_are_spread_by_their_seconds_first
+mutation.heavy = .slipway/mutations/heavy.patch
+check.disk = run python3 -B script/test_shards_self_test.py ShardPlanTests.test_disk_image_classes_are_dealt_out_evenly
+mutation.disk = .slipway/mutations/disk.patch
+check.balance = run python3 -B script/test_shards_self_test.py ShardPlanTests.test_even_jobs_win_over_dealing_out_disk_image_classes
+mutation.balance = .slipway/mutations/balance.patch
