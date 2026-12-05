@@ -170,19 +170,24 @@ The app includes `pensieve` at `/Applications/Pensieve.app/Contents/Helpers/pens
 ```sh
 pensieve skill list
 pensieve skill show review
-pensieve skill outdated
 pensieve agent list --json
 pensieve machine list --json
 pensieve project list --json
 pensieve deploy review -a claude -g --dry-run
-pensieve undeploy review -a claude -g
+pensieve undeploy review -a claude -g --dry-run
 pensieve install https://github.com/owner/repo --dry-run
 pensieve skill update review --dry-run
 pensieve skill delete review --dry-run
-pensieve project add ~/code/app
+pensieve project add ~/code/app --dry-run
 pensieve project remove app --dry-run
-pensieve sync
 pensieve doctor
+```
+
+Two other commands act as soon as you run them and have no dry run. `skill outdated` checks each installed skill's source and records what it finds, and `sync` runs a sync:
+
+```sh
+pensieve skill outdated
+pensieve sync
 ```
 
 `skill show` returns metadata. Add `--content` to include the skill's text, which may contain instructions from its author. `skill ls` and `skills` also list the library.
