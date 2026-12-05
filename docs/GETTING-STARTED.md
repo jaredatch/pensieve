@@ -72,7 +72,7 @@ One heads-up: Pensieve is unsandboxed on purpose. It needs to write symlinks int
 
 ### The library and editor
 
-By default, every skill row shows its name, its recorded deployment summary on this Mac (or "Deploy state unavailable"), and its description. The View menu can hide the deployment or description line.
+By default, every skill row shows its name, its recorded deployment summary on this Mac (or "Deploy state unavailable"), and its description. The toolbar's View Options menu can hide the deployment or description line and change Sort By.
 
 A skill's detail is a header (name, where it came from, description, tags) over four tabs:
 
@@ -110,7 +110,7 @@ A category is a standing rule. Assign a skill to a category and it deploys to ev
 
 ### Bulk operations
 
-Multi-select skills and deploy, remove, or recompile in one pass. One failing item doesn't abort the rest; you get a summary of what succeeded and what didn't.
+Multi-select skills and deploy or remove them across your agents in one pass. One failing item doesn't abort the rest; you get a summary of what succeeded and what didn't.
 
 ### Token counts and agent limits
 
@@ -124,7 +124,7 @@ Pensieve also checks four agent-specific limits whenever a skill is deployed to 
 
 Choose Add Skill from GitHub… from the + menu and paste a repository, a skill folder, or a direct `SKILL.md` link. Pensieve finds the skills inside and remembers where each one came from. Private repos work once you've saved a personal access token in Settings › GitHub.
 
-When the original changes, Pensieve tells you with a notice above the Skills list, and you read the diff before anything updates. It checks on its own, or you can ask with File › Check All Skills for Updates. An installed skill's History also shows commits from its original repository and marks the version you installed.
+When updates are available, a notice sits above the Skills list — click it to open the **Skill Updates Available** sheet — and each affected skill shows an **Update available** banner above its tabs. Click **View Changes** from the banner or a row in the Updates sheet to inspect the changed files and inline diffs in the **View Changes** window (with **View on GitHub** for files or changes outside the preview). In the Updates sheet, pick the skills to update and click **Update**; if you have local edits to a skill, Pensieve warns you and skips it until you check **Replace my local edits**. Update checks run weekly by default (configurable in Settings › General), or on demand via **File › Check All Skills for Updates** or a skill's More menu. An installed skill's History also shows commits from its original repository and marks the version you installed.
 
 ### Sync setup
 
@@ -149,7 +149,9 @@ If sign-in fails, HTTPS advice points you to this token control. SSH advice asks
 
 To stop syncing, use Disconnect… in Settings › Sync. It removes the link to the repo and the token saved for it, and leaves your skills and their history alone.
 
-Concurrent edits from two machines usually merge automatically (membership lists like category assignments union-merge). When both machines edit the same skill body, you get a conflict sheet: a diff of the two versions, and you pick a side. You will never be dropped into raw `<<<<<<<` markers. And since git is quietly keeping every revision, each skill's History tab lets you look back and restore.
+Concurrent edits from two machines usually merge automatically (membership lists like category assignments union-merge). When both machines edit the same skill body, you get a conflict sheet: a diff of the two versions, and you pick a side. You will never be dropped into raw `<<<<<<<` markers. And since git is quietly keeping every revision, the History tab lets you look back and restore saved versions of skills you wrote (while GitHub-linked skills show upstream commits you can compare or update to).
+
+If the synced library file is damaged, Pensieve holds your pending edits on this Mac instead of discarding them and shows **Library file damaged** in the sidebar. Pulling a readable copy from another Mac clears the warning and saves your waiting edits automatically; otherwise, click **Repair…** in the sidebar (or choose **Replace with This Mac's Library…** from the alert) and confirm replacing the damaged file with this Mac's library.
 
 ### Background sync
 
@@ -206,7 +208,7 @@ For scripts, pass `--json` to get one result with `schema`, `ok` and `data` or `
 - Absolute paths never sync, on purpose. Projects are matched by their stable identity (git remote or marker), so `~/code/foo` on the laptop and `~/dev/foo` on the desktop resolve to the same project. Projects registered on your other Macs also appear in the Projects list, though one you haven't registered locally simply doesn't fan out on this Mac.
 - Each Mac's app version, detected agents, registered projects, and deployed skills appear in the Machines section, so you can check on any Mac from any other.
 - You can deploy to your other Macs from this one. A skill's Deployments tab lists each of them with its projects, and the bulk deploy sheet can target machines too. Each Mac picks up the change on its own next sync, for the agents it actually has installed.
-- **One real caveat, worth reading twice:** update Pensieve on *every* syncing Mac together. Some releases move the library to a newer format, and older versions refuse to read it rather than risk damaging it. A Mac left behind stops syncing and says why until you update it.
+- **One real caveat, worth reading twice:** update Pensieve on *every* syncing Mac together. Some releases move the library to a newer format that older versions refuse to read, while other releases keep the same format — in that case, an older Mac can keep syncing and act on synced changes it no longer understands (such as removing deployments). Each Mac also records its Pensieve version in its machine snapshot, so expect one small sync commit per Mac after it updates.
 
 ## FAQ
 
@@ -223,7 +225,7 @@ Pensieve sends no telemetry or analytics and has no server. Sync uses git to rea
 Totally supported. The filesystem watcher picks up the change and refreshes the app, with an indicator that the file was modified externally. Since deployed symlinks point at the same file, every agent sees your edit immediately too.
 
 **What happens if two machines edit the same skill?**
-The next sync detects the conflict and shows a diff-and-pick sheet: both versions side by side, you choose. Nothing is silently overwritten, and version history has your back if you pick wrong.
+The next sync detects the conflict and shows a diff-and-pick sheet: both versions side by side, you choose. Nothing is silently overwritten, and for skills you wrote, version history has your back if you pick wrong.
 
 **Can I use it with an agent you don't support?**
 Not yet. Any agent that reads standard `SKILL.md` from a known directory is a natural fit, and letting you register a custom agent by name and path is on the backlog. For now it's the six above.
