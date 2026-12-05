@@ -1,0 +1,11 @@
+diff --git a/docs/GETTING-STARTED.md b/docs/GETTING-STARTED.md
+--- a/docs/GETTING-STARTED.md
++++ b/docs/GETTING-STARTED.md
+@@ -208,5 +208,5 @@ For scripts, pass `--json` to get one result with `schema`, `ok` and `data` or `
+ - Absolute paths never sync, on purpose. Projects are matched by their stable identity (git remote or marker), so `~/code/foo` on the laptop and `~/dev/foo` on the desktop resolve to the same project. Projects registered on your other Macs also appear in the Projects list, though one you haven't registered locally simply doesn't fan out on this Mac.
+ - Each Mac's app version, detected agents, registered projects, and deployed skills appear in the Machines section, so you can check on any Mac from any other.
+ - You can deploy to your other Macs from this one. A skill's Deployments tab lists each of them with its projects, and the bulk deploy sheet can target machines too. Each Mac picks up the change on its own next sync, for the agents it actually has installed.
+-- **One real caveat, worth reading twice:** update Pensieve on *every* syncing Mac together. Some releases move the library to a newer format that older versions refuse to read, while other releases keep the same format — in that case, an older Mac can keep syncing and act on synced changes it no longer understands (such as removing deployments). Each Mac also records its Pensieve version in its machine snapshot, so expect one small sync commit per Mac after it updates.
++- **One real caveat, worth reading twice:** update Pensieve on *every* syncing Mac together. Some releases move the library to a newer format, and older versions refuse to read it rather than risk damaging it. A Mac left behind stops syncing and says why until you update it.
+ 
+ ## FAQ

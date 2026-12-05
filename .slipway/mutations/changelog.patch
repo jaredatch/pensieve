@@ -1,0 +1,11 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,5 +3,7 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
+ All notable changes to Pensieve are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+ 
+ ## [Unreleased]
++
++- Unreleased entry left behind.
+ 
+ ## [0.15.0] - 2026-12-05

@@ -1,0 +1,11 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -25,6 +25,6 @@ Pensieve is open source now, gets its own app icon and a `pensieve` command-line
+ 
+ ### Removed
+ 
+-- Scenarios are gone, along with their leftover data. On the Mac you update, the skills a scenario deployed stay where they are. If you use Pensieve on more than one Mac, update every Mac. Once an updated Mac syncs, a Mac still on 0.14 removes the skills its active scenario deployed, and updating it afterward won't bring them back. Deploy those skills again on that Mac.
++- Scenarios are gone, along with their leftover data. On the Mac you update, the skills a scenario deployed stay where they are. If you use Pensieve on more than one Mac, update each Mac. Once an updated Mac syncs, a Mac still on 0.14 removes the skills its active scenario deployed, and updating it afterward won't bring them back. Deploy those skills again on that Mac.
+ 
+ ### Changed

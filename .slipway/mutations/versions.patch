@@ -1,0 +1,89 @@
+diff --git a/Pensieve.xcodeproj/project.pbxproj b/Pensieve.xcodeproj/project.pbxproj
+index 27fe2ecc..bf2e71b1 100644
+--- a/Pensieve.xcodeproj/project.pbxproj
++++ b/Pensieve.xcodeproj/project.pbxproj
+@@ -5739,7 +5739,7 @@
+ 					"@executable_path/../Frameworks",
+ 				);
+ 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+-				MARKETING_VERSION = 0.15.0;
++				MARKETING_VERSION = 0.14.0;
+ 				PENSIEVE_BUNDLE_ID_SUFFIX = .debug;
+ 				PRODUCT_BUNDLE_IDENTIFIER = "com.jaredatch.Pensieve$(PENSIEVE_BUNDLE_ID_SUFFIX)";
+ 				PRODUCT_NAME = Pensieve;
+@@ -5897,7 +5897,7 @@
+ 					"@executable_path/../Frameworks",
+ 				);
+ 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+-				MARKETING_VERSION = 0.15.0;
++				MARKETING_VERSION = 0.14.0;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveDaemon;
+ 				PRODUCT_NAME = "pensieve-daemon";
+ 				SDKROOT = macosx;
+@@ -5925,7 +5925,7 @@
+ 					"@executable_path/../Frameworks",
+ 				);
+ 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+-				MARKETING_VERSION = 0.15.0;
++				MARKETING_VERSION = 0.14.0;
+ 				PENSIEVE_BUNDLE_ID_SUFFIX = "";
+ 				PRODUCT_BUNDLE_IDENTIFIER = "com.jaredatch.Pensieve$(PENSIEVE_BUNDLE_ID_SUFFIX)";
+ 				PRODUCT_NAME = Pensieve;
+@@ -5946,7 +5946,7 @@
+ 					"@executable_path/../Frameworks",
+ 				);
+ 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+-				MARKETING_VERSION = 0.15.0;
++				MARKETING_VERSION = 0.14.0;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveDaemon;
+ 				PRODUCT_NAME = "pensieve-daemon";
+ 				SDKROOT = macosx;
+@@ -5984,7 +5984,7 @@
+ 					"@executable_path/../Frameworks",
+ 				);
+ 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+-				MARKETING_VERSION = 0.15.0;
++				MARKETING_VERSION = 0.14.0;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveCLI;
+ 				PRODUCT_MODULE_NAME = PensieveCLI;
+ 				PRODUCT_NAME = pensieve;
+@@ -6005,7 +6005,7 @@
+ 					"@executable_path/../Frameworks",
+ 				);
+ 				MACOSX_DEPLOYMENT_TARGET = 26.0;
+-				MARKETING_VERSION = 0.15.0;
++				MARKETING_VERSION = 0.14.0;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveCLI;
+ 				PRODUCT_MODULE_NAME = PensieveCLI;
+ 				PRODUCT_NAME = pensieve;
+diff --git a/project.yml b/project.yml
+index 39ca14b8..b7448e57 100644
+--- a/project.yml
++++ b/project.yml
+@@ -54,7 +54,7 @@ targets:
+         PRODUCT_BUNDLE_IDENTIFIER: com.jaredatch.Pensieve$(PENSIEVE_BUNDLE_ID_SUFFIX)
+         PENSIEVE_BUNDLE_ID_SUFFIX: ""
+         PRODUCT_NAME: Pensieve
+-        MARKETING_VERSION: "0.15.0"
++        MARKETING_VERSION: "0.14.0"
+         CURRENT_PROJECT_VERSION: 1
+         SWIFT_VERSION: "5.10"
+         MACOSX_DEPLOYMENT_TARGET: "26.0"
+@@ -251,7 +251,7 @@ targets:
+     settings:
+       base:
+         PRODUCT_NAME: pensieve-daemon
+-        MARKETING_VERSION: "0.15.0"
++        MARKETING_VERSION: "0.14.0"
+         SWIFT_VERSION: "5.10"
+         MACOSX_DEPLOYMENT_TARGET: "26.0"
+         CODE_SIGN_IDENTITY: "-"
+@@ -305,7 +305,7 @@ targets:
+       base:
+         PRODUCT_NAME: pensieve
+         PRODUCT_MODULE_NAME: PensieveCLI
+-        MARKETING_VERSION: "0.15.0"
++        MARKETING_VERSION: "0.14.0"
+         SWIFT_VERSION: "5.10"
+         MACOSX_DEPLOYMENT_TARGET: "26.0"
+         CODE_SIGN_IDENTITY: "-"
