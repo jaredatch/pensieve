@@ -6,13 +6,37 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parent
+HEAVY_CLASSES = (
+    'PensieveTests/SyncBytePreservationTests',
+    'PensieveTests/IngestPreflightTests',
+    'PensieveTests/ConflictFolderResolutionTests',
+    'PensieveTests/SyncConflictResolutionTests',
+    'PensieveTests/ConflictResolutionModelTests',
+    'PensieveTests/UpstreamHistorySequenceEnumerationTests',
+)
+DISK_IMAGE_CLASSES = (
+    'PensieveTests/SyncBytePreservationTests',
+    'PensieveTests/SkillInstallServiceTests',
+    'PensieveTests/ImportFolderTests',
+    'PensieveTests/StoreWriteCrashProbeBusyVolumeTests',
+    'PensieveTests/FileServiceTests',
+    'PensieveTests/ManifestAtomicWriteTests',
+)
+SWIFT_CLASS_RE = re.compile(
+    r'^\s*(?:@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?\s+)*'
+    r'(?:(?:public|internal|private|fileprivate|open|final)\s+)*'
+    r'class\s+([A-Za-z_][A-Za-z0-9_]*)\b',
+    re.MULTILINE,
+)
 FIXTURE = 'PensieveTests/A/one 9\nPensieveTests/A/two 1\nPensieveTests/B/one 8\nPensieveTests/C/one 6\nPensieveTests/D/one 4\nPensieveTests/E/one 2\nPensieveTests/F/one 2\nPensieveTests/Zero/one 0\n'
 TESTS = ['PensieveTests/A/one', 'PensieveTests/A/two', 'PensieveTests/B/one',
          'PensieveTests/C/one', 'PensieveTests/D/one', 'PensieveTests/E/one',
@@ -54,6 +78,129 @@ class ShardPlanTests(unittest.TestCase):
                         path.write_text(text)
                     with self.assertRaisesRegex(ValueError, str(path)):
                         planner.plan(path, 3)
+
+    def run_jobs(self, text, count):
+        classes = {line.split()[0].rsplit('/', 1)[0] for line in text.splitlines()}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'timings'
+            path.write_text(text)
+            skipped = {}
+            for job in range(1, count + 1):
+                result = subprocess.run(
+                    [sys.executable, '-B', str(SCRIPTS / 'test_shards.py'), str(path), f'{job}/{count}'],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                lines = result.stdout.splitlines()
+                self.assertEqual(len(lines), len(set(lines)))
+                skipped[job] = set(lines)
+                self.assertTrue(skipped[job].issubset(classes))
+        job_for = {}
+        for name in classes:
+            running = [job for job in range(1, count + 1) if name not in skipped[job]]
+            self.assertEqual(len(running), 1, f'{name} ran in jobs {running}')
+            job_for[name] = running[0]
+        return job_for
+
+    def assert_declared_test_classes(self, identifiers):
+        tests_dir = SCRIPTS.parent / 'PensieveTests'
+        excluded = tests_dir / 'Fixtures' / 'GitProcessProbe'
+        declared = set()
+        for swift_file in tests_dir.rglob('*.swift'):
+            if excluded in swift_file.parents:
+                continue
+            declared.update(SWIFT_CLASS_RE.findall(swift_file.read_text()))
+        for identifier in identifiers:
+            target, class_name = identifier.split('/', 1)
+            self.assertEqual(target, 'PensieveTests')
+            self.assertIn(class_name, declared, f'{identifier} is not declared as a class under PensieveTests/')
+
+    def test_heavy_classes_are_spread_by_their_seconds_first(self):
+        self.assert_declared_test_classes(HEAVY_CLASSES)
+        for index, name in enumerate(HEAVY_CLASSES):
+            other = HEAVY_CLASSES[(index + 1) % len(HEAVY_CLASSES)]
+            text = (
+                f'{name}/t 80\n'
+                f'{other}/t 70\n'
+                'PensieveTests/OrdinaryA/t 100\n'
+                'PensieveTests/OrdinaryB/t 90\n'
+            )
+            with self.subTest(heavy=name):
+                jobs = self.run_jobs(text, 3)
+                self.assertEqual(jobs[name], 1)
+                self.assertEqual(jobs[other], 2)
+
+        lines = [
+            f'{HEAVY_CLASSES[0]}/t 90',
+            f'{HEAVY_CLASSES[1]}/t 80',
+            f'{HEAVY_CLASSES[2]}/t 70',
+            f'{HEAVY_CLASSES[3]}/t 60',
+            f'{HEAVY_CLASSES[4]}/t 50',
+            f'{HEAVY_CLASSES[5]}/t 40',
+            'PensieveTests/OrdinaryA/t 200',
+            'PensieveTests/OrdinaryB/t 190',
+            'PensieveTests/OrdinaryC/t 180',
+        ]
+        expected_heavy = {
+            1: {HEAVY_CLASSES[0], HEAVY_CLASSES[5]},
+            2: {HEAVY_CLASSES[1], HEAVY_CLASSES[4]},
+            3: {HEAVY_CLASSES[2], HEAVY_CLASSES[3]},
+        }
+        jobs = self.run_jobs('\n'.join(lines) + '\n', 3)
+        by_job = {job: {name for name in HEAVY_CLASSES if jobs[name] == job} for job in (1, 2, 3)}
+        self.assertEqual(by_job, expected_heavy)
+
+        shuffled = list(lines)
+        random.Random(348).shuffle(shuffled)
+        self.assertEqual(self.run_jobs('\n'.join(shuffled) + '\n', 3), jobs)
+
+    def test_disk_image_classes_are_dealt_out_evenly(self):
+        self.assert_declared_test_classes(DISK_IMAGE_CLASSES)
+        sync_byte = 'PensieveTests/SyncBytePreservationTests'
+        disk_only = [name for name in DISK_IMAGE_CLASSES if name != sync_byte]
+        for name in DISK_IMAGE_CLASSES:
+            other = disk_only[1] if name == disk_only[0] else disk_only[0]
+            text = (
+                f'{name}/t 5\n'
+                f'{other}/t 4\n'
+                'PensieveTests/OrdinaryA/t 100\n'
+            )
+            with self.subTest(disk=name):
+                jobs = self.run_jobs(text, 3)
+                self.assertEqual(jobs[name], 1)
+                self.assertEqual(jobs[other], 2)
+
+        heavy = 'PensieveTests/IngestPreflightTests'
+        disk = disk_only[0]
+        text = (
+            f'{heavy}/t 70\n'
+            f'{sync_byte}/t 10\n'
+            f'{disk}/t 5\n'
+        )
+        jobs = self.run_jobs(text, 2)
+        self.assertNotEqual(jobs[disk], jobs[sync_byte])
+        self.assertEqual(jobs[disk], jobs[heavy])
+
+    def test_even_jobs_win_over_dealing_out_disk_image_classes(self):
+        heavy = 'PensieveTests/IngestPreflightTests'
+        sync_byte = 'PensieveTests/SyncBytePreservationTests'
+        disk = 'PensieveTests/FileServiceTests'
+
+        even_text = f'{heavy}/t 10\n{sync_byte}/t 1\n{disk}/t 1\n'
+        even_jobs = self.run_jobs(even_text, 2)
+        self.assertEqual(even_jobs[disk], even_jobs[heavy])
+        self.assertNotEqual(even_jobs[disk], even_jobs[sync_byte])
+
+        skewed_weights = {heavy: 10.0, sync_byte: 1.0, disk: 10.0}
+        skewed_text = f'{heavy}/t 10\n{sync_byte}/t 1\n{disk}/t 10\n'
+        skewed_jobs = self.run_jobs(skewed_text, 2)
+        self.assertEqual(skewed_jobs[disk], skewed_jobs[sync_byte])
+        self.assertNotEqual(skewed_jobs[disk], skewed_jobs[heavy])
+        totals = [
+            sum(weight for name, weight in skewed_weights.items() if skewed_jobs[name] == job)
+            for job in (1, 2)
+        ]
+        self.assertLessEqual(max(totals) - min(totals), 10.0)
 
 
 class WrapperFixture(unittest.TestCase):
