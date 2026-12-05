@@ -4,9 +4,32 @@ from pathlib import Path
 import re
 import sys
 
+HEAVY_CLASSES = frozenset((
+    'PensieveTests/SyncBytePreservationTests',
+    'PensieveTests/IngestPreflightTests',
+    'PensieveTests/ConflictFolderResolutionTests',
+    'PensieveTests/SyncConflictResolutionTests',
+    'PensieveTests/ConflictResolutionModelTests',
+    'PensieveTests/UpstreamHistorySequenceEnumerationTests',
+))
+
+DISK_IMAGE_CLASSES = frozenset((
+    'PensieveTests/SyncBytePreservationTests',
+    'PensieveTests/SkillInstallServiceTests',
+    'PensieveTests/ImportFolderTests',
+    'PensieveTests/StoreWriteCrashProbeBusyVolumeTests',
+    'PensieveTests/FileServiceTests',
+    'PensieveTests/ManifestAtomicWriteTests',
+))
+
+
+def _fits_balance(totals, index, weight, limit):
+    updated = [total + (weight if i == index else 0.0) for i, total in enumerate(totals)]
+    return max(updated) - min(updated) <= limit + 1e-9
+
 
 def plan(path, count):
-    """Assign heaviest classes first to the lightest share, with stable name/index ties."""
+    """Place heavy, disk-image, and remaining classes across shares with balanced totals."""
     path = Path(path)
     try:
         lines = path.read_text().splitlines()
@@ -34,12 +57,43 @@ def plan(path, count):
     for identifier, seconds in sorted(tests.items()):
         name = identifier.rsplit('/', 1)[0]
         weights[name] = weights.get(name, 0.0) + seconds
+    ordered = sorted(weights, key=lambda name: (-weights[name], name))
+    limit = max(weights.values())
     shares = [[] for _ in range(count)]
     totals = [0.0] * count
-    for name in sorted(weights, key=lambda name: (-weights[name], name)):
-        index = min(range(count), key=lambda index: (totals[index], index))
+    disk_counts = [0] * count
+    placed = set()
+
+    def place(name, index):
         shares[index].append(name)
         totals[index] += weights[name]
+        if name in DISK_IMAGE_CLASSES:
+            disk_counts[index] += 1
+        placed.add(name)
+
+    for name in ordered:
+        if name not in HEAVY_CLASSES:
+            continue
+        index = min(range(count), key=lambda index: (totals[index], index))
+        place(name, index)
+
+    for name in ordered:
+        if name not in DISK_IMAGE_CLASSES or name in placed:
+            continue
+        weight = weights[name]
+        candidates = [
+            index for index in range(count)
+            if _fits_balance(totals, index, weight, limit)
+        ] or [min(range(count), key=lambda index: (totals[index], index))]
+        index = min(candidates, key=lambda index: (disk_counts[index], totals[index], index))
+        place(name, index)
+
+    for name in ordered:
+        if name in placed:
+            continue
+        index = min(range(count), key=lambda index: (totals[index], index))
+        place(name, index)
+
     return [sorted(share) for share in shares]
 
 
