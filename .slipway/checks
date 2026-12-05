@@ -1,0 +1,13 @@
+paths = VERSION project.yml Pensieve.xcodeproj/project.pbxproj CHANGELOG.md README.md docs/GETTING-STARTED.md
+risk = project.yml Pensieve.xcodeproj/project.pbxproj
+behavior = none
+check.tag = run ./script/release.sh --check-tag v0.15.0
+check.versions = run bash -c 'for t in Pensieve PensieveDaemon PensieveCLI; do for c in Debug Release; do xcodebuild -project Pensieve.xcodeproj -target $t -configuration $c -showBuildSettings 2>/dev/null | grep -qx " *MARKETING_VERSION . 0\.15\.0" || exit 1; done; done; grep -c "^ *MARKETING_VERSION: \"0\.15\.0\"$" project.yml | grep -qx 3 && grep -c "MARKETING_VERSION:" project.yml | grep -qx 3'
+check.changelog = run bash -c 'awk "/^\43\43 \[Unreleased\]$/ { u++; next } /^\43\43 \[0\.15\.0\] - 2026-12-05$/ { h++; if (u && !b && !o) d++; next } /^\43\43 \[/ { o++; next } u && !h && NF { b++ } END { exit !(d && u < 2 && h < 2) }" CHANGELOG.md && ./script/release.sh --notes-for 0.15.0 >/dev/null && cd script && python3 -B -m unittest cli_skill_tests.CLISkillTests.test_public_docs_explain_command_and_installation'
+check.warning = run bash -c './script/release.sh --notes-for 0.15.0 | awk "/^\43\43\43 Removed$/ { r++; next } r && /^\43\43\43 / { a++ } r && !a && /^- Scenarios are gone/" | shasum -a 256 | grep -q ^679730b0dd89f3dc4363b92cbd943db2bbcaff487dd62e6fb27ffbe257a2f2dd'
+check.guide = run bash -c '! grep -q "A Mac left behind stops syncing" docs/GETTING-STARTED.md && ! grep -q "each skill.s History tab lets you look back and restore" docs/GETTING-STARTED.md && grep -q "every.\{1,2\}syncing Mac" docs/GETTING-STARTED.md'
+mutation.tag = .slipway/mutations/tag.patch
+mutation.versions = .slipway/mutations/versions.patch
+mutation.changelog = .slipway/mutations/changelog.patch
+mutation.warning = .slipway/mutations/warning.patch
+mutation.guide = .slipway/mutations/guide.patch
