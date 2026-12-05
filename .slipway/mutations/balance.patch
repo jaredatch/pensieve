@@ -1,0 +1,15 @@
+--- a/script/test_shards.py
++++ b/script/test_shards.py
+@@ -80,11 +80,7 @@
+     for name in ordered:
+         if name not in DISK_IMAGE_CLASSES or name in placed:
+             continue
+-        weight = weights[name]
+-        candidates = [
+-            index for index in range(count)
+-            if _fits_balance(totals, index, weight, limit)
+-        ] or [min(range(count), key=lambda index: (totals[index], index))]
++        candidates = range(count)
+         index = min(candidates, key=lambda index: (disk_counts[index], totals[index], index))
+         place(name, index)
+ 

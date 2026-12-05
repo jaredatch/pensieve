@@ -1,0 +1,15 @@
+--- a/script/test_shards.py
++++ b/script/test_shards.py
+@@ -71,12 +71,6 @@
+             disk_counts[index] += 1
+         placed.add(name)
+ 
+-    for name in ordered:
+-        if name not in HEAVY_CLASSES:
+-            continue
+-        index = min(range(count), key=lambda index: (totals[index], index))
+-        place(name, index)
+-
+     for name in ordered:
+         if name not in DISK_IMAGE_CLASSES or name in placed:
+             continue
