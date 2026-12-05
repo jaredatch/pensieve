@@ -1,0 +1,1 @@
+verdict tier=t0 result=green fingerprint=8aa5739c62b441b329b22e78e06535df4413b7cd526cd348a3f11a3aa18dd44f tree=1fa12700765190f2115b503940b2c9aecf5dd6aa base=45a8ded6e6214e0ad77881dd8903dfe287fce192 checks=- unseen=0 selected=none passed=none failed=none flaky=none twice=none red=none smoke=skipped project_check=skipped module=macos time=2026-12-05T23:58:51Z
