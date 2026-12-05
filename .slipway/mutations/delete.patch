@@ -1,0 +1,14 @@
+--- a/Pensieve/Services/CLILibraryHandler+Deletion.swift
++++ b/Pensieve/Services/CLILibraryHandler+Deletion.swift
+@@ -63,9 +63,9 @@
+         let damaged = library.manifestSaves?.libraryDamaged == true
+         var envelope = CLIReply.failure("deletion_refused",
+             presentation.notice?.message ?? "Deletion did not complete.",
+-            hint: damaged ? "Repair the library file in Pensieve, then run this command again."
++            hint: damaged ? "Wait a moment, then run this command again."
+                 : "Wait a moment, then run this command again.",
+-            exit: 1, retryable: !damaged).envelope
++            exit: 1, retryable: damaged ? true : !damaged).envelope
+         envelope.changed = false
+         envelope.data = try deletionFailureData(slug: slug, preview: preview, plan: plan)
+         return CLIReply(envelope: envelope, exitCode: 1)
