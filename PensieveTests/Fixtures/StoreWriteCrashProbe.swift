@@ -10,6 +10,7 @@ import XCTest
 /// and intercepts no process outside these helper children.
 struct StoreWriteCrashProbe {
     let library: String
+    var readToolOutput: (String) throws -> Data = { try FileService().readData(at: $0) }
 
     func intermediate() throws -> String { try FileService().readFile(at: library + ".path") }
 
@@ -46,41 +47,6 @@ struct StoreWriteCrashProbe {
         if process.isRunning { kill(process.processIdentifier, SIGKILL); XCTFail("Writer did not finish") }
         process.waitUntilExit()
         return process.terminationStatus
-    }
-
-    /// Mounts only a new fixture image beside this probe; the real system allocator chooses its temp location.
-    func withVolume(_ body: (String) throws -> Void) throws {
-        let volume = try attachVolume()
-        defer { detachVolume(volume) }
-        try body(volume)
-    }
-
-    func withVolume(_ body: (String) async throws -> Void) async throws {
-        let volume = try attachVolume()
-        defer { detachVolume(volume) }
-        try await body(volume)
-    }
-
-    private func attachVolume() throws -> String {
-        let volume = library + ".volume"
-        let disk = library + ".sparseimage"
-        try FileService().createDirectory(at: volume)
-        try diskTool(["create", "-size", "64m", "-fs", "APFS", "-type", "SPARSE", "-volname", "WriterFixture", disk])
-        try diskTool(["attach", "-nobrowse", "-mountpoint", volume, disk])
-        return volume
-    }
-
-    private func detachVolume(_ volume: String) {
-        do { try diskTool(["detach", volume]) } catch { XCTFail("Fixture detach failed: \(error)") }
-    }
-
-    private func diskTool(_ arguments: [String]) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
-        process.arguments = arguments
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
     }
 
     private static let source = #"""
