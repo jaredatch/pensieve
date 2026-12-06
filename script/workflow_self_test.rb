@@ -830,17 +830,19 @@ class WorkflowTests < Minitest::Test
   # Workflow/recovery: worst of three serial wall-time samples, rounded up to milliseconds.
   # Measured 2026-10-05 on Mac16,11 / Apple M4 Pro, macOS 26.6.2 (25G83).
   # CLI release suite 696.103 s (2026-10-13), workflow 8.951 s; ceil(2x) estimates 1393/18 s.
-  # Wrapper including shards, three serial local samples (2026-11-17):
-  # 45.347/44.299/47.171 s; ceil(2x worst) estimates 95 s.
+  # Wrapper including shards and retries, three serial local samples (2026-12-06):
+  # 65.019/63.693/64.659 s; ceil(2x worst) estimates 131 s.
   CI_LOCAL_WORST_SECONDS = {
-    'Wrapper self-test' => 47.171, 'Hygiene added checks' => 0.731,
+    'Wrapper self-test' => 65.019, 'Hygiene added checks' => 0.731,
     'Workflow suite' => 8.951,
     'CLI contract' => 28.872,
     'Release recovery' => 696.103
   }.freeze
-  # Share estimate: worst Test step 3515 s, less 354 s build, split three ways, plus build.
-  # ceil((3515 - 354) / 3 + 354) = 1408 s; each job builds independently.
-  CI_TEST_RUNNER_SECONDS = 1408
+  # Share estimate: worst Test step 3515 s, less 354 s build, split three ways, plus build (1408 s),
+  # plus worst three retries from .slipway/timings (share 3: ConflictFolderResolutionTests 212.000 s,
+  # SyncConflictResolutionTests 197.500 s, CategorySaveUndoTests 49.196 s = 458.696 s; ceil(2x) = 918 s)
+  # plus 60 s for three retry xcodebuild launches and bundle reads = 2386 s.
+  CI_TEST_RUNNER_SECONDS = 1408 + (458.696 * CI_RUNNER_FACTOR).ceil + 60
   CI_WORST_SECONDS = {
     'Checkout' => 2, 'Select Xcode 26' => 1, 'Install tools' => 3,
     'Generate Xcode project' => 1, 'Compute replay range' => 0,
@@ -941,7 +943,7 @@ class WorkflowTests < Minitest::Test
       uploads = steps.select { |step| step.fetch('uses', '').start_with?('actions/upload-artifact@') }
       assert_equal 1, uploads.length
       upload = uploads.first
-      assert_equal "failure() && steps.tests.outcome == 'failure'", upload.fetch('if')
+      assert_equal "(failure() && steps.tests.outcome == 'failure') || (!cancelled() && steps.tests.outputs.flaked == 'true')", upload.fetch('if')
       refute test.fetch('continue-on-error', false)
       assert_operator steps.index(upload), :>, steps.index(test)
       assert_equal %w[DerivedData/FailedRuns/ DerivedData/TestRuns/ DerivedData/TestDiagnostics/], upload.fetch('with').fetch('path').lines.map(&:strip)
@@ -949,6 +951,47 @@ class WorkflowTests < Minitest::Test
     end
     assert_equal names.length, names.uniq.length
     assert_ci_replay_count_limit
+  end
+
+  def test_only_ci_test_steps_turn_on_the_retry
+    @workflows.each do |name, workflow|
+      refute_includes strings(workflow.fetch('env', {})), 'PENSIEVE_TEST_RETRY_ALONE', "#{name}: workflow env"
+      workflow.fetch('jobs').each do |job_name, job|
+        refute_includes strings(job.fetch('env', {})), 'PENSIEVE_TEST_RETRY_ALONE', "#{name}/#{job_name}: job env"
+        job.fetch('steps').each do |step|
+          is_ci_test = name == 'ci.yml' && %w[build-test test-shard-2 test-shard-3].include?(job_name) && step['id'] == 'tests'
+          if is_ci_test
+            assert_equal '1', step.fetch('env', {}).fetch('PENSIEVE_TEST_RETRY_ALONE', nil),
+                         "#{job_name}/Test: must enable PENSIEVE_TEST_RETRY_ALONE='1'"
+            outside_env = Marshal.load(Marshal.dump(step))
+            outside_env['env'].delete('PENSIEVE_TEST_RETRY_ALONE')
+            refute_includes strings(outside_env), 'PENSIEVE_TEST_RETRY_ALONE', "#{job_name}/Test: unexpected reference"
+          else
+            refute_includes strings(step), 'PENSIEVE_TEST_RETRY_ALONE',
+                            "#{name}/#{job_name}/#{step['name']}: must not set or reference PENSIEVE_TEST_RETRY_ALONE"
+          end
+        end
+      end
+    end
+  end
+
+  def test_ci_uploads_evidence_when_a_retry_turns_the_job_green
+    expected_condition = "(failure() && steps.tests.outcome == 'failure') || (!cancelled() && steps.tests.outputs.flaked == 'true')"
+    expected_paths = %w[DerivedData/FailedRuns/ DerivedData/TestRuns/ DerivedData/TestDiagnostics/]
+    jobs = @workflows.fetch('ci.yml').fetch('jobs')
+    names = []
+    %w[build-test test-shard-2 test-shard-3].each do |job_name|
+      steps = jobs.fetch(job_name).fetch('steps')
+      test_step = steps.find { |step| step['id'] == 'tests' }
+      uploads = steps.select { |step| step.fetch('uses', '').start_with?('actions/upload-artifact@') }
+      assert_equal 1, uploads.length, "#{job_name}: expected one upload step"
+      upload = uploads.first
+      assert_equal expected_condition, upload.fetch('if'), "#{job_name}: upload condition"
+      assert_operator steps.index(upload), :>, steps.index(test_step), "#{job_name}: upload must follow Test"
+      assert_equal expected_paths, upload.fetch('with').fetch('path').lines.map(&:strip), "#{job_name}: upload paths"
+      names << upload.fetch('with').fetch('name')
+    end
+    assert_equal names.length, names.uniq.length
   end
 
   def test_ci_replay_count_limit

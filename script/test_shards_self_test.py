@@ -227,8 +227,11 @@ class WrapperFixture(unittest.TestCase):
         self.bin = self.root / 'bin'
         self.bin.mkdir()
         self.record = self.root / 'selected.json'
+        self.history = self.root / 'history.jsonl'
         self.calls = self.root / 'calls'
-        self.stub('xcodebuild', '''import json, os, pathlib, sys
+        # Stub xcodebuild and xcrun shapes follow Actions run 47583545327's
+        # failed-test-evidence-3 artifact (FailedRuns/20261206T000822Z-1456.xcresult).
+        self.stub('xcodebuild', '''import fcntl, json, os, pathlib, sys
 args = sys.argv[1:]
 tests = json.loads(os.environ['FIXTURE_TESTS'])
 def matches(test, identifier):
@@ -241,20 +244,208 @@ for i, arg in enumerate(args):
         (only if arg.startswith('-only-testing:') else skip).append(arg.split(':', 1)[1])
 selected = [test for test in tests if (not only or any(matches(test, item) for item in only))
             and not any(matches(test, item) for item in skip)]
-pathlib.Path(os.environ['FIXTURE_RECORD']).write_text(json.dumps({'args': args, 'tests': selected}))
-pathlib.Path(args[args.index('-resultBundlePath') + 1]).mkdir()
-sys.exit(65 if os.environ.get('FIXTURE_FAIL') in selected else 0)
+history_path = pathlib.Path(os.environ['FIXTURE_HISTORY'])
+call_index = len(history_path.read_text().splitlines()) if history_path.exists() else 0
+plan_path = os.environ.get('FIXTURE_PLAN')
+spec = {}
+if plan_path:
+    steps = json.loads(pathlib.Path(plan_path).read_text())
+    if call_index < len(steps):
+        spec = steps[call_index]
+bundle = pathlib.Path(args[args.index('-resultBundlePath') + 1])
+bundle_existed_before = bundle.exists()
+run_dir = bundle.parent
+temp_root = os.environ.get('TEST_RUNNER_PENSIEVE_TEST_TEMP_ROOT')
+temp_root_exists = bool(temp_root and pathlib.Path(temp_root).is_dir())
+temp_root_empty = bool(temp_root_exists and not any(pathlib.Path(temp_root).iterdir()))
+if temp_root_exists and spec.get('leave_in_temp_root', True):
+    (pathlib.Path(temp_root) / f'leftover-{call_index}.tmp').write_text('fixture')
+lock_path = run_dir / '.active.lock'
+active_lock_held = False
+if lock_path.exists():
+    with lock_path.open('r+') as lock_file:
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(lock_file, fcntl.LOCK_UN)
+        except BlockingIOError:
+            active_lock_held = True
+if 'executed' in spec:
+    executed = list(spec['executed'])
+elif 'omit_classes' in spec:
+    omitted = set(spec['omit_classes'])
+    executed = [test for test in selected if test.split('/')[1] not in omitted]
+else:
+    executed = list(selected)
+record = {
+    'call': call_index,
+    'args': args,
+    'tests': selected,
+    'executed': executed,
+    'bundle': str(bundle),
+    'bundle_existed_before': bundle_existed_before,
+    'run_dir': str(run_dir),
+    'temp_root': temp_root,
+    'temp_root_exists': temp_root_exists,
+    'temp_root_empty': temp_root_empty,
+    'git_ceiling': os.environ.get('TEST_RUNNER_GIT_CEILING_DIRECTORIES'),
+    'active_lock_held': active_lock_held,
+}
+pathlib.Path(os.environ['FIXTURE_RECORD']).write_text(json.dumps(record))
+with history_path.open('a') as handle:
+    handle.write(json.dumps(record) + '\\n')
+if bundle_existed_before:
+    print(f'xcodebuild: error: result bundle already exists at {bundle}', file=sys.stderr)
+    sys.exit(64)
+test_failures = []
+if 'fail_tests' in spec:
+    for idx, item in enumerate(spec['fail_tests'], 1):
+        if isinstance(item, dict):
+            test_failures.append(item)
+            continue
+        parts = item.split('/')
+        if len(parts) == 3:
+            target, cls, method = parts
+        else:
+            target, cls, method = 'PensieveTests', parts[0], parts[1]
+        base_method = method[:-2] if method.endswith('()') else method
+        full_id = f'{target}/{cls}/{base_method}'
+        if full_id in executed or spec.get('force_failures'):
+            test_failures.append({
+                'failureText': 'XCTAssertTrue failed',
+                'targetName': target,
+                'testIdentifier': idx,
+                'testIdentifierString': f'{cls}/{base_method}()',
+                'testIdentifierURL': f'test://com.apple.xcode/Pensieve/{target}/{cls}/{base_method}',
+                'testName': f'{base_method}()',
+            })
+elif os.environ.get('FIXTURE_FAIL') in executed:
+    target, cls, base_method = os.environ['FIXTURE_FAIL'].split('/')
+    test_failures.append({
+        'failureText': 'XCTAssertTrue failed',
+        'targetName': target,
+        'testIdentifier': 1,
+        'testIdentifierString': f'{cls}/{base_method}()',
+        'testIdentifierURL': f'test://com.apple.xcode/Pensieve/{target}/{cls}/{base_method}',
+        'testName': f'{base_method}()',
+    })
+for extra in spec.get('extra_failures', []):
+    test_failures.append(extra)
+exit_code = spec['exit'] if 'exit' in spec else (65 if test_failures else 0)
+if spec.get('create_bundle', True):
+    bundle.mkdir()
+    (bundle / 'call-marker').write_text(str(call_index))
+    failed_ids = {entry['testIdentifierString'] for entry in test_failures
+                  if isinstance(entry, dict) and isinstance(entry.get('testIdentifierString'), str)}
+    total_count = spec['total_count'] if 'total_count' in spec else len(executed)
+    failed_count = len(failed_ids)
+    passed_count = max(0, total_count - failed_count)
+    result_str = spec['summary_result'] if 'summary_result' in spec else ('Failed' if (exit_code != 0 or test_failures) else 'Passed')
+    summary = {
+        'result': result_str,
+        'totalTestCount': total_count,
+        'passedTests': passed_count,
+        'failedTests': failed_count,
+        'skippedTests': 0,
+        'expectedFailures': 0,
+        'testFailures': test_failures,
+        'title': 'Test - Pensieve',
+    }
+    if 'summary_override' in spec:
+        override = spec['summary_override']
+        if isinstance(override, dict):
+            summary.update(override)
+            (bundle / 'summary.json').write_text(json.dumps(summary))
+        else:
+            (bundle / 'summary.json').write_text(str(override))
+    else:
+        (bundle / 'summary.json').write_text(json.dumps(summary))
+    by_class = {}
+    for test in executed:
+        target, cls, base_method = test.split('/')
+        by_class.setdefault(cls, []).append((target, base_method))
+    suite_nodes = []
+    for cls, methods in by_class.items():
+        case_nodes = []
+        suite_failed = False
+        for target, base_method in methods:
+            ident = f'{cls}/{base_method}()'
+            case_result = 'Failed' if ident in failed_ids else 'Passed'
+            if case_result == 'Failed':
+                suite_failed = True
+            case_nodes.append({
+                'name': f'{base_method}()',
+                'nodeIdentifier': ident,
+                'nodeIdentifierURL': f'test://com.apple.xcode/Pensieve/{target}/{cls}/{base_method}',
+                'nodeType': 'Test Case',
+                'result': case_result,
+            })
+        suite_nodes.append({
+            'name': cls,
+            'nodeIdentifierURL': f'test://com.apple.xcode/Pensieve/PensieveTests/{cls}',
+            'nodeType': 'Test Suite',
+            'result': 'Failed' if suite_failed else 'Passed',
+            'children': case_nodes,
+        })
+    tests_payload = {
+        'devices': [],
+        'testPlanConfigurations': [],
+        'testNodes': [{
+            'name': 'Pensieve',
+            'nodeType': 'Test Plan',
+            'result': result_str,
+            'children': [{
+                'name': 'PensieveTests',
+                'nodeIdentifierURL': 'test://com.apple.xcode/Pensieve/PensieveTests',
+                'nodeType': 'Unit test bundle',
+                'result': result_str,
+                'children': suite_nodes,
+            }],
+        }],
+    }
+    (bundle / 'tests.json').write_text(json.dumps(tests_payload))
+    if 'summary_exit' in spec:
+        (bundle / 'summary.exit').write_text(str(spec['summary_exit']))
+    if 'tests_exit' in spec:
+        (bundle / 'tests.exit').write_text(str(spec['tests_exit']))
+sys.exit(exit_code)
 ''')
-        self.stub('xcrun', '''import json, os, pathlib
-selected = json.loads(pathlib.Path(os.environ['FIXTURE_RECORD']).read_text())['tests']
-print(json.dumps({'totalTestCount': len(selected), 'testFailures': []}))
+        self.stub('xcrun', '''import pathlib, sys
+# Mirrors real xcresulttool output and error exits from Actions run 47583545327
+# (failed-test-evidence-3, FailedRuns/20261206T000822Z-1456.xcresult).
+args = sys.argv[1:]
+if len(args) < 5 or args[:3] != ['xcresulttool', 'get', 'test-results'] or args[3] not in ('summary', 'tests'):
+    print(f'Error: unexpected xcresulttool arguments: {args}', file=sys.stderr)
+    sys.exit(64)
+subcommand = args[3]
+if '--path' not in args:
+    print('Error: missing --path argument', file=sys.stderr)
+    sys.exit(64)
+path_index = args.index('--path')
+if path_index + 1 >= len(args):
+    print('Error: missing path value', file=sys.stderr)
+    sys.exit(64)
+bundle = pathlib.Path(args[path_index + 1])
+if not bundle.is_dir():
+    print(f'Error: File or directory does not exist at path: {bundle}.', file=sys.stderr)
+    sys.exit(64)
+exit_file = bundle / f'{subcommand}.exit'
+if exit_file.exists():
+    print(f'Error: simulated xcresulttool {subcommand} failure', file=sys.stderr)
+    sys.exit(int(exit_file.read_text().strip()))
+payload = bundle / f'{subcommand}.json'
+if not payload.is_file():
+    print(f'Error: Failed to create a new result bundle reader at {bundle}', file=sys.stderr)
+    sys.exit(64)
+print(payload.read_text())
 ''')
         self.stub('getconf', 'print("/nonexistent-pensieve-fixture")\n')
         self.env = dict(os.environ, PATH=str(self.bin) + ':' + os.environ['PATH'],
                         HOME=str(self.root / 'home'), XP_TEST_LOCK_HELD='1',
-                        FIXTURE_TESTS=json.dumps(TESTS), FIXTURE_RECORD=str(self.record), FIXTURE_CALLS=str(self.calls))
+                        FIXTURE_TESTS=json.dumps(TESTS), FIXTURE_RECORD=str(self.record),
+                        FIXTURE_HISTORY=str(self.history), FIXTURE_CALLS=str(self.calls))
         for key in ('XP_TEST_T0', 'XP_TEST_FULL_HELD', 'TEST_RUNNER_PENSIEVE_TEST_WINDOW_SAMPLE_DIR',
-                    'TEST_RUNNER_PENSIEVE_TEST_DIAGNOSTICS_DIR'):
+                    'TEST_RUNNER_PENSIEVE_TEST_DIAGNOSTICS_DIR',
+                    'PENSIEVE_TEST_RETRY_ALONE', 'GITHUB_STEP_SUMMARY', 'GITHUB_OUTPUT'):
             self.env.pop(key, None)
 
     def stub(self, name, code):
@@ -263,16 +454,16 @@ print(json.dumps({'totalTestCount': len(selected), 'testFailures': []}))
                         'with pathlib.Path(os.environ["FIXTURE_CALLS"]).open("a") as calls: calls.write("' + name + '\\n")\n' + code)
         path.chmod(0o755)
 
-    def run_wrapper(self, *args, env=None):
+    def run_wrapper(self, *args, env=None, timeout=5):
         command = ['/bin/bash', str(self.root / 'script/test.sh'), *args]
         with subprocess.Popen(command, env=env or self.env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True, start_new_session=True) as process:
             try:
-                stdout, stderr = process.communicate(timeout=5)
+                stdout, stderr = process.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.communicate()
-                self.fail(f'wrapper did not return within 5 seconds: {args}')
+                self.fail(f'wrapper did not return within {timeout} seconds: {args}')
             return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
@@ -361,6 +552,317 @@ class SelfTestWiringTests(WrapperFixture):
         self.assertTrue(marker.exists(), result.stdout + result.stderr)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn('test.sh --self-test: OK', result.stdout)
+
+
+class WrapperRetryTests(WrapperFixture):
+    def setUp(self):
+        super().setUp()
+        timings_lines = [
+            'PensieveTests/C01/testOne 1',
+            'PensieveTests/C01/testTwo 1',
+            'PensieveTests/C01/testThree 1',
+        ]
+        tests = [
+            'PensieveTests/C01/testOne',
+            'PensieveTests/C01/testTwo',
+            'PensieveTests/C01/testThree',
+        ]
+        for index in range(2, 16):
+            cls = f'C{index:02d}'
+            timings_lines.append(f'PensieveTests/{cls}/testOne 3')
+            tests.append(f'PensieveTests/{cls}/testOne')
+        tests.append('PensieveTests/UntimedNew/testNew')
+        self.timings.write_text('\n'.join(timings_lines) + '\n')
+        self.env['FIXTURE_TESTS'] = json.dumps(tests)
+        planner = importlib.import_module('test_shards')
+        shares = planner.plan(self.timings, 3)
+        self.share1_classes = [name.split('/', 1)[1] for name in shares[0]]
+        self.assertEqual(self.share1_classes, ['C01', 'C04', 'C07', 'C10', 'C13'])
+        self.failed_runs = self.root / 'DerivedData/FailedRuns'
+
+    def run_plan(self, steps, *args, switch='1', reset_failed_runs=True):
+        if not args:
+            args = ('--shard', '1/3')
+        self.history.unlink(missing_ok=True)
+        self.record.unlink(missing_ok=True)
+        if reset_failed_runs and self.failed_runs.exists():
+            shutil.rmtree(self.failed_runs)
+        plan_path = self.root / 'plan.json'
+        plan_path.write_text(json.dumps(steps))
+        summary = self.root / 'step-summary.md'
+        summary.write_text('')
+        output = self.root / 'github-output.txt'
+        output.write_text('')
+        env = dict(self.env, FIXTURE_PLAN=str(plan_path),
+                   GITHUB_STEP_SUMMARY=str(summary), GITHUB_OUTPUT=str(output))
+        if switch is not None:
+            env['PENSIEVE_TEST_RETRY_ALONE'] = switch
+        result = self.run_wrapper(*args, env=env, timeout=30)
+        history = [json.loads(line) for line in self.history.read_text().splitlines()] if self.history.exists() else []
+        return result, history, summary, output
+
+    def kept_bundles(self):
+        if not self.failed_runs.exists():
+            return []
+        return sorted(self.failed_runs.glob('*.xcresult'))
+
+    def kept_markers(self):
+        markers = set()
+        for bundle in self.kept_bundles():
+            marker = bundle / 'call-marker'
+            if marker.is_file():
+                markers.add(marker.read_text().strip())
+        return markers
+
+    def test_a_class_that_passes_alone_turns_the_run_green(self):
+        result, history, _, _ = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne']},
+            {},
+        ])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(history), 2, result.stderr)
+        first_args, retry_args = history[0]['args'], history[1]['args']
+        self.assertIn('-skip-testing', first_args)
+        self.assertNotIn('-skip-testing', retry_args)
+        only_indices = [i for i, arg in enumerate(retry_args) if arg == '-only-testing']
+        self.assertEqual([retry_args[i + 1] for i in only_indices], ['PensieveTests/C01'])
+        self.assertEqual(result.stdout.splitlines()[-1], f"PENSIEVE_TEST_COUNT={len(history[0]['tests'])}")
+        self.assertEqual(len(self.kept_bundles()), 1)
+        self.assertEqual(self.kept_markers(), {'0'})
+
+    def test_every_test_that_flaked_is_named_in_the_log_and_the_job_summary(self):
+        result, history, summary, _ = self.run_plan([
+            {'fail_tests': [
+                'PensieveTests/C01/testOne',
+                'PensieveTests/C01/testOne',
+                'PensieveTests/C01/testTwo',
+                'PensieveTests/C01/testThree',
+            ]},
+            {},
+        ])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(history), 2, result.stderr)
+        expected = ['C01/testOne()', 'C01/testTwo()', 'C01/testThree()']
+        stderr_lines = [line for line in result.stderr.splitlines() if 'flaked under load' in line]
+        summary_lines = [line for line in summary.read_text().splitlines() if line.strip()]
+        self.assertEqual(len(stderr_lines), 3, result.stderr)
+        self.assertEqual(len(summary_lines), 3, summary.read_text())
+        self.assertTrue(all('flaked under load' in line for line in summary_lines), summary_lines)
+        for identifier in expected:
+            self.assertEqual(sum(identifier in line for line in stderr_lines), 1, stderr_lines)
+            self.assertEqual(sum(identifier in line for line in summary_lines), 1, summary_lines)
+
+        clean_result, clean_history, clean_summary, _ = self.run_plan([{}])
+        self.assertEqual(clean_result.returncode, 0, clean_result.stderr)
+        self.assertEqual(len(clean_history), 1)
+        self.assertEqual(clean_summary.read_text(), '')
+
+    def test_a_class_that_fails_alone_keeps_the_run_red_after_one_retry(self):
+        cases = [
+            ('non-zero retry', {'exit': 70, 'fail_tests': ['PensieveTests/C01/testOne']}),
+            ('zero-test retry', {'exit': 0, 'total_count': 0}),
+            ('unreadable retry count', {'exit': 0, 'summary_exit': 64}),
+        ]
+        for label, retry_step in cases:
+            with self.subTest(case=label):
+                result, history, summary, _ = self.run_plan([
+                    {'fail_tests': ['PensieveTests/C01/testOne']},
+                    retry_step,
+                ])
+                self.assertEqual(result.returncode, 65, result.stderr)
+                self.assertEqual(len(history), 2, result.stderr)
+                self.assertNotIn('flaked under load', result.stderr)
+                self.assertEqual(summary.read_text(), '')
+                self.assertEqual(len(self.kept_bundles()), 2)
+                self.assertEqual(self.kept_markers(), {'0', '1'})
+
+        # Mixed run: C01 passes alone while C04 fails alone.
+        mixed, history, summary, _ = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne', 'PensieveTests/C04/testOne']},
+            {},
+            {'exit': 70, 'fail_tests': ['PensieveTests/C04/testOne']},
+        ])
+        self.assertEqual(mixed.returncode, 65, mixed.stderr)
+        self.assertEqual(len(history), 3, mixed.stderr)
+        stderr_flakes = [line for line in mixed.stderr.splitlines() if 'flaked under load' in line]
+        self.assertEqual(len(stderr_flakes), 1, mixed.stderr)
+        self.assertIn('C01/testOne()', stderr_flakes[0])
+        self.assertNotIn('C04/testOne()', stderr_flakes[0])
+        self.assertIn('C01/testOne()', summary.read_text())
+        self.assertNotIn('C04', summary.read_text())
+        self.assertTrue(any('C04' in line and 'failed alone' in line for line in mixed.stderr.splitlines()), mixed.stderr)
+        self.assertEqual(len(self.kept_bundles()), 2)
+        self.assertEqual(self.kept_markers(), {'0', '2'})
+
+    def test_without_the_switch_a_failed_test_is_never_retried(self):
+        plan = [{'fail_tests': ['PensieveTests/C01/testOne']}, {}]
+        on_result, on_history, _, _ = self.run_plan(plan, switch='1')
+        self.assertEqual(on_result.returncode, 0, on_result.stderr)
+        self.assertEqual(len(on_history), 2)
+        for value in (None, '', '0'):
+            with self.subTest(switch=value):
+                result, history, summary, output = self.run_plan(plan, switch=value)
+                self.assertEqual(result.returncode, 65, result.stderr)
+                self.assertEqual(len(history), 1, result.stderr)
+                self.assertEqual(summary.read_text(), '')
+                self.assertEqual(output.read_text(), '')
+
+    def test_a_run_naming_no_failed_test_or_over_three_classes_is_not_retried(self):
+        no_named, history, summary, output = self.run_plan([{'exit': 65, 'fail_tests': []}])
+        self.assertEqual(no_named.returncode, 65, no_named.stderr)
+        self.assertEqual(len(history), 1)
+        self.assertIn('not retrying', no_named.stderr)
+        self.assertEqual(summary.read_text(), '')
+        self.assertEqual(output.read_text(), '')
+
+        four_classes, history, summary, output = self.run_plan([{
+            'fail_tests': [
+                'PensieveTests/C01/testOne',
+                'PensieveTests/C04/testOne',
+                'PensieveTests/C07/testOne',
+                'PensieveTests/C10/testOne',
+            ],
+        }])
+        self.assertEqual(four_classes.returncode, 65, four_classes.stderr)
+        self.assertEqual(len(history), 1)
+        self.assertTrue(any('not retrying' in line and '4' in line for line in four_classes.stderr.splitlines()),
+                        four_classes.stderr)
+        self.assertEqual(summary.read_text(), '')
+        self.assertEqual(output.read_text(), '')
+
+        filtered, history, summary, output = self.run_plan(
+            [{'fail_tests': ['PensieveTests/C01/testOne']}, {}],
+            '--filter', 'C01',
+        )
+        self.assertEqual(filtered.returncode, 65, filtered.stderr)
+        self.assertEqual(len(history), 1)
+        self.assertIn('not retrying', filtered.stderr)
+        self.assertEqual(summary.read_text(), '')
+        self.assertEqual(output.read_text(), '')
+
+        three_classes, history, _, _ = self.run_plan([
+            {'fail_tests': [
+                'PensieveTests/C01/testOne',
+                'PensieveTests/C04/testOne',
+                'PensieveTests/C07/testOne',
+            ]},
+            {}, {}, {},
+        ])
+        self.assertEqual(three_classes.returncode, 0, three_classes.stderr)
+        self.assertEqual(len(history), 4, three_classes.stderr)
+
+    def test_a_run_cut_short_after_a_failure_is_not_retried(self):
+        cut_short, history, summary, output = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne'], 'omit_classes': ['C10', 'C13']},
+            {},
+        ])
+        self.assertEqual(cut_short.returncode, 65, cut_short.stderr)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(len(self.kept_bundles()), 1)
+        self.assertEqual(self.kept_markers(), {'0'})
+        self.assertTrue(
+            any('did not finish' in line and '2' in line for line in cut_short.stderr.splitlines()),
+            cut_short.stderr,
+        )
+        self.assertEqual(summary.read_text(), '')
+        self.assertEqual(output.read_text(), '')
+
+        other_status, history, summary, output = self.run_plan([
+            {'exit': 66, 'fail_tests': ['PensieveTests/C01/testOne']},
+            {},
+        ])
+        self.assertEqual(other_status.returncode, 66, other_status.stderr)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(len(self.kept_bundles()), 1)
+        self.assertIn('not retrying', other_status.stderr)
+        self.assertEqual(summary.read_text(), '')
+        self.assertEqual(output.read_text(), '')
+
+        unnamed_entry, history, summary, output = self.run_plan([
+            {
+                'fail_tests': ['PensieveTests/C01/testOne'],
+                'extra_failures': [{'testName': 'FixtureCrash', 'failureText': 'host crashed'}],
+            },
+            {},
+        ])
+        self.assertEqual(unnamed_entry.returncode, 65, unnamed_entry.stderr)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(len(self.kept_bundles()), 1)
+        self.assertIn('not retrying', unnamed_entry.stderr)
+        self.assertEqual(summary.read_text(), '')
+        self.assertEqual(output.read_text(), '')
+
+        finished, history, _, _ = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne']},
+            {},
+        ])
+        self.assertEqual(finished.returncode, 0, finished.stderr)
+        self.assertEqual(len(history), 2)
+
+    def test_each_retry_gets_its_own_temp_folder_git_ceiling_and_lock(self):
+        result, history, _, _ = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne', 'PensieveTests/C04/testOne']},
+            {},
+            {},
+        ])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(history), 3, result.stderr)
+        test_runs = self.root / 'DerivedData/TestRuns'
+        temp_roots = [entry['temp_root'] for entry in history]
+        run_dirs = [entry['run_dir'] for entry in history]
+        self.assertEqual(len(set(temp_roots)), 3, temp_roots)
+        self.assertEqual(len(set(run_dirs)), 3, run_dirs)
+        for retry in history[1:]:
+            self.assertTrue(retry['temp_root_exists'], retry)
+            self.assertTrue(retry['temp_root_empty'], retry)
+            self.assertEqual(retry['git_ceiling'], retry['temp_root'], retry)
+            self.assertFalse(retry['bundle_existed_before'], retry)
+            self.assertEqual(Path(retry['run_dir']).parent, test_runs, retry)
+            self.assertTrue(retry['active_lock_held'], retry)
+            self.assertFalse(Path(retry['temp_root']).exists(), retry)
+
+    def test_a_flake_reports_itself_and_keeps_every_failed_bundle(self):
+        flaked, _, _, output = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne']},
+            {},
+        ])
+        self.assertEqual(flaked.returncode, 0, flaked.stderr)
+        self.assertEqual(output.read_text(), 'flaked=true\n')
+
+        passed, _, _, output = self.run_plan([{}])
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertEqual(output.read_text(), '')
+
+        stayed_red, _, _, output = self.run_plan([
+            {'fail_tests': ['PensieveTests/C01/testOne']},
+            {'fail_tests': ['PensieveTests/C01/testOne']},
+        ])
+        self.assertEqual(stayed_red.returncode, 65, stayed_red.stderr)
+        self.assertEqual(output.read_text(), '')
+
+        if self.failed_runs.exists():
+            shutil.rmtree(self.failed_runs)
+        self.failed_runs.mkdir(parents=True)
+        for day in range(1, 6):
+            (self.failed_runs / f'2020010{day}T000000Z-1.xcresult').mkdir()
+        all_fail, history, _, output = self.run_plan(
+            [
+                {'fail_tests': [
+                    'PensieveTests/C01/testOne',
+                    'PensieveTests/C04/testOne',
+                    'PensieveTests/C07/testOne',
+                ]},
+                {'fail_tests': ['PensieveTests/C01/testOne']},
+                {'fail_tests': ['PensieveTests/C04/testOne']},
+                {'fail_tests': ['PensieveTests/C07/testOne']},
+            ],
+            reset_failed_runs=False,
+        )
+        self.assertEqual(all_fail.returncode, 65, all_fail.stderr)
+        self.assertEqual(len(history), 4, all_fail.stderr)
+        self.assertEqual(output.read_text(), '')
+        self.assertEqual(len(self.kept_bundles()), 5)
+        self.assertEqual(self.kept_markers(), {'0', '1', '2', '3'})
 
 
 if __name__ == '__main__':
