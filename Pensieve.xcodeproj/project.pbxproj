@@ -5743,7 +5743,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.15.0;
+				MARKETING_VERSION = 0.15.1;
 				PENSIEVE_BUNDLE_ID_SUFFIX = .debug;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.jaredatch.Pensieve$(PENSIEVE_BUNDLE_ID_SUFFIX)";
 				PRODUCT_NAME = Pensieve;
@@ -5901,7 +5901,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.15.0;
+				MARKETING_VERSION = 0.15.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveDaemon;
 				PRODUCT_NAME = "pensieve-daemon";
 				SDKROOT = macosx;
@@ -5929,7 +5929,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.15.0;
+				MARKETING_VERSION = 0.15.1;
 				PENSIEVE_BUNDLE_ID_SUFFIX = "";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.jaredatch.Pensieve$(PENSIEVE_BUNDLE_ID_SUFFIX)";
 				PRODUCT_NAME = Pensieve;
@@ -5950,7 +5950,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.15.0;
+				MARKETING_VERSION = 0.15.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveDaemon;
 				PRODUCT_NAME = "pensieve-daemon";
 				SDKROOT = macosx;
@@ -5988,7 +5988,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.15.0;
+				MARKETING_VERSION = 0.15.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveCLI;
 				PRODUCT_MODULE_NAME = PensieveCLI;
 				PRODUCT_NAME = pensieve;
@@ -6009,7 +6009,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.15.0;
+				MARKETING_VERSION = 0.15.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jaredatch.PensieveCLI;
 				PRODUCT_MODULE_NAME = PensieveCLI;
 				PRODUCT_NAME = pensieve;

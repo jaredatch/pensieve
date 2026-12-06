@@ -4,6 +4,14 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-06
+
+Updating from 0.14.0? This release also brings everything in the [0.15.0 release notes](https://github.com/jaredatch/pensieve/releases/tag/v0.15.0). If you sync more than one Mac, read the Scenarios warning there before you update.
+
+### Fixed
+
+- Running `pensieve skill delete` to remove a skill during a sync now leaves the skill and its deployments alone, says sync is running, and asks you to try again when it finishes, where before it deleted the skill and then said Pensieve couldn't be reached. Previews still answer during a sync, and if the sync lock can't be opened, the command refuses without touching anything.
+
 ## [0.15.0] - 2026-12-05
 
 Pensieve is open source now, gets its own app icon and a `pensieve` command-line tool, lets you rename skills and inspect updates in a dedicated View Changes window, and retires Scenarios. Behind the scenes, there's also a huge wave of sync, import and reliability fixes.
