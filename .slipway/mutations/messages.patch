@@ -1,0 +1,33 @@
+diff --git a/script/release.sh b/script/release.sh
+index ccce7af5..4a7e681f 100755
+--- a/script/release.sh
++++ b/script/release.sh
+@@ -532,27 +532,7 @@ publish_contents_file() (
+   else
+     log_response "$response" >&2 || true
+     if [ "$(http_status "$response")" = 409 ]; then
+-      local conflict
+-      conflict="$(state_tool contents-conflict "$response")" || conflict="other"
+-      case "$conflict" in
+-        ruleset)
+-          if [ "$repo" = "$TAP_REPO" ]; then
+-            echo "release: repository rule refused write to $repo/$contents_path (HTTP 409); TAP_GH_TOKEN must be allowed to bypass rules on $repo" >&2
+-          else
+-            local target="$repo"
+-            if [ -n "$branch" ]; then
+-              target="$repo branch $branch"
+-            fi
+-            echo "release: repository rule refused update of $target ($contents_path, HTTP 409); APPCAST_REPO_TOKEN must be allowed to bypass rules on $target" >&2
+-          fi
+-          ;;
+-        sha)
+-          echo "release: contents changed since preflight (HTTP 409); refusing to overwrite $repo/$contents_path. Read the current contents before retrying." >&2
+-          ;;
+-        *)
+-          echo "release: contents write refused (HTTP 409): $repo/$contents_path" >&2
+-          ;;
+-      esac
++      echo "release: contents changed since preflight (HTTP 409); refusing to overwrite $repo/$contents_path. Read the current feed before retrying." >&2
+     else
+       echo "release: contents write failed: $repo/$contents_path" >&2
+     fi

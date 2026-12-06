@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 4be95b02..0eed2e1d 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -74,7 +74,6 @@ jobs:
+           set -euo pipefail
+           appcast_repo_token="${APPCAST_REPO_TOKEN:-}"
+           export -n appcast_repo_token
+-          unset APPCAST_REPO_TOKEN
+           ./script/release.sh --check-tag "$GITHUB_REF_NAME"
+ 
+           printf '::add-mask::%s\n' "$DEVELOPER_ID_P12_PASSWORD"

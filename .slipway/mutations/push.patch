@@ -1,0 +1,15 @@
+diff --git a/script/release_recovery.sh b/script/release_recovery.sh
+index 67b10fcf..deb3b016 100644
+--- a/script/release_recovery.sh
++++ b/script/release_recovery.sh
+@@ -111,10 +111,6 @@ verify_appcast_token_access() (
+     echo "release: APPCAST_REPO_TOKEN repository access check failed (HTTP $(log_text "${status:-unknown}"))" >&2
+     return 1
+   fi
+-  if ! state_tool repo-push "$response"; then
+-    echo "release: APPCAST_REPO_TOKEN cannot write to $PUBLIC_REPO" >&2
+-    return 1
+-  fi
+ 
+   local rules_pages="$work_dir/branch-rules.json" page=1 next
+   printf '[]\n' > "$rules_pages" || return 1

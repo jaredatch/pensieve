@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 4be95b02..a825faf0 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -69,7 +69,7 @@ jobs:
+           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+           APPCAST_REPO_TOKEN: ${{ secrets.APPCAST_REPO_TOKEN }}
+-          GH_TOKEN: ${{ github.token }}
++          GH_TOKEN: ${{ secrets.APPCAST_REPO_TOKEN }}
+         run: |
+           set -euo pipefail
+           appcast_repo_token="${APPCAST_REPO_TOKEN:-}"

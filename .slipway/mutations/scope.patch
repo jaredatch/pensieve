@@ -1,0 +1,13 @@
+diff --git a/script/release.sh b/script/release.sh
+index ccce7af5..538bb24d 100755
+--- a/script/release.sh
++++ b/script/release.sh
+@@ -7,7 +7,7 @@ CASK_TAP_TOKEN="${TAP_GH_TOKEN:-}"
+ export -n CASK_TAP_TOKEN
+ unset TAP_GH_TOKEN
+ APPCAST_TOKEN="${APPCAST_REPO_TOKEN:-}"
+-export -n APPCAST_TOKEN
++export APPCAST_TOKEN
+ unset APPCAST_REPO_TOKEN
+ 
+ DMG_PATH=""

@@ -1,0 +1,13 @@
+diff --git a/script/release.sh b/script/release.sh
+index ccce7af5..2107b53d 100755
+--- a/script/release.sh
++++ b/script/release.sh
+@@ -494,7 +494,7 @@ contents_api() {
+   if [ "$repo" = "$TAP_REPO" ]; then
+     tap_api "$@"
+   elif [ "$repo" = "$PUBLIC_REPO" ]; then
+-    appcast_api "$@"
++    run_gh api "$@"
+   else
+     run_gh api "$@"
+   fi

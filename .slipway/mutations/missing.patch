@@ -1,0 +1,20 @@
+diff --git a/script/release.sh b/script/release.sh
+index ccce7af5..f7e99d77 100755
+--- a/script/release.sh
++++ b/script/release.sh
+@@ -624,7 +624,6 @@ release_preflight() {
+   APPCAST_PREFLIGHT=0
+   cleanup_appcast_base || return 1
+   APPCAST_SHA=""
+-  [ -n "$APPCAST_TOKEN" ] || { echo "release: APPCAST_REPO_TOKEN is required for publication" >&2; return 1; }
+   PUBLIC_BRANCH="$(resolve_public_branch)" || return 1
+   rm -rf "$APPCAST_INPUT_DIR" || return 1
+   mkdir -p "$APPCAST_INPUT_DIR" || return 1
+@@ -819,7 +818,6 @@ if [ "$PUBLISH" -eq 1 ]; then
+     echo "release: --publish requires SPARKLE_PRIVATE_KEY_FILE to point at the Sparkle private key export" >&2
+     exit 64
+   fi
+-  [ -n "$APPCAST_TOKEN" ] || { echo "release: APPCAST_REPO_TOKEN is required for publication" >&2; exit 1; }
+ fi
+ 
+ if [ "$PUBLISH" -eq 1 ]; then
