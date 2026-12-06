@@ -1,0 +1,23 @@
+paths = script/test.sh script/test_shards_self_test.py script/test_lifecycle_self_test.py script/test_display_self_test.py script/workflow_self_test.rb .github/workflows/ci.yml docs/TESTING.md
+risk = script/test.sh .github/workflows/ci.yml
+behavior = none
+check.flake = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_a_class_that_passes_alone_turns_the_run_green
+check.named = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_every_test_that_flaked_is_named_in_the_log_and_the_job_summary
+check.red = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_a_class_that_fails_alone_keeps_the_run_red_after_one_retry
+check.strict = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_without_the_switch_a_failed_test_is_never_retried
+check.unretried = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_a_run_naming_no_failed_test_or_over_three_classes_is_not_retried
+check.partial = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_a_run_cut_short_after_a_failure_is_not_retried
+check.isolated = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_each_retry_gets_its_own_temp_folder_git_ceiling_and_lock
+check.evidence = run python3 -B script/test_shards_self_test.py WrapperRetryTests.test_a_flake_reports_itself_and_keeps_every_failed_bundle
+check.ci = run bash -c 'ruby script/workflow_self_test.rb -n "/test_only_ci_test_steps_turn_on_the_retry|test_ci_uploads_evidence_when_a_retry_turns_the_job_green/" | grep -q "^2 runs, .* 0 failures, 0 errors, 0 skips" && ruby script/workflow_self_test.rb'
+check.wrapper = run bash -c 'python3 -B script/test_shards_self_test.py WrapperRetryTests && s="$(mktemp)" && PENSIEVE_TEST_RETRY_ALONE=1 GITHUB_STEP_SUMMARY="$s" GITHUB_OUTPUT="$s" ./script/test.sh --self-test && [ ! -s "$s" ]'
+mutation.flake = .slipway/mutations/flake.patch
+mutation.named = .slipway/mutations/named.patch
+mutation.red = .slipway/mutations/red.patch
+mutation.strict = .slipway/mutations/strict.patch
+mutation.unretried = .slipway/mutations/unretried.patch
+mutation.partial = .slipway/mutations/partial.patch
+mutation.isolated = .slipway/mutations/isolated.patch
+mutation.evidence = .slipway/mutations/evidence.patch
+mutation.ci = .slipway/mutations/ci.patch
+mutation.wrapper = .slipway/mutations/wrapper.patch
