@@ -1,0 +1,13 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 21c97adf..93abca02 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -10,7 +10,7 @@ Updating from 0.14.0? This release also brings everything in the [0.15.0 release
+ 
+ ### Fixed
+ 
+-- Running `pensieve skill delete` to remove a skill during a sync now leaves the skill and its deployments alone, says sync is running, and asks you to try again when it finishes, where before it deleted the skill and then said Pensieve couldn't be reached. Previews still answer during a sync, and if the sync lock can't be opened, the command refuses without touching anything.
++- Running `pensieve skill delete` to remove a skill during a sync now reports that the delete worked.
+ 
+ ## [0.15.0] - 2026-12-05
+ 

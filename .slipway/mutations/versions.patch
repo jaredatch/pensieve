@@ -1,0 +1,13 @@
+diff --git a/project.yml b/project.yml
+index 220aee45..a8823087 100644
+--- a/project.yml
++++ b/project.yml
+@@ -305,7 +305,7 @@ targets:
+       base:
+         PRODUCT_NAME: pensieve
+         PRODUCT_MODULE_NAME: PensieveCLI
+-        MARKETING_VERSION: "0.15.1"
++        MARKETING_VERSION: "0.15.0"
+         SWIFT_VERSION: "5.10"
+         MACOSX_DEPLOYMENT_TARGET: "26.0"
+         CODE_SIGN_IDENTITY: "-"

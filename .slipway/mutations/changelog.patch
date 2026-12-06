@@ -1,0 +1,13 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 21c97adf..9bbada51 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,7 +4,7 @@ All notable changes to Pensieve are recorded here. The format follows [Keep a Ch
+ 
+ ## [Unreleased]
+ 
+-## [0.15.1] - 2026-12-06
++## [0.15.1] - 2026-12-05
+ 
+ Updating from 0.14.0? This release also brings everything in the [0.15.0 release notes](https://github.com/jaredatch/pensieve/releases/tag/v0.15.0). If you sync more than one Mac, read the Scenarios warning there before you update.
+ 
