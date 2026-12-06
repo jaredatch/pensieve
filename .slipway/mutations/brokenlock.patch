@@ -1,0 +1,15 @@
+diff --git a/Pensieve/ViewModels/SkillDeletionFlow.swift b/Pensieve/ViewModels/SkillDeletionFlow.swift
+--- a/Pensieve/ViewModels/SkillDeletionFlow.swift
++++ b/Pensieve/ViewModels/SkillDeletionFlow.swift
+@@ -114,10 +114,7 @@ enum SkillDeletionFlow {
+             lock.release()
+             return true
+         } catch {
+-            let message = "Couldn't open the sync lock: " + error.localizedDescription
+-            presentation.syncLockRefusal = .unavailable(message)
+-            presentation.notice = .failed(message)
+-            return false
++            return true
+         }
+     }
+ 

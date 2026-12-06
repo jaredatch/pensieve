@@ -1,0 +1,14 @@
+diff --git a/Pensieve/ViewModels/SkillDeletionFlow.swift b/Pensieve/ViewModels/SkillDeletionFlow.swift
+--- a/Pensieve/ViewModels/SkillDeletionFlow.swift
++++ b/Pensieve/ViewModels/SkillDeletionFlow.swift
+@@ -107,9 +107,7 @@ enum SkillDeletionFlow {
+         guard let lockPath = presentation.syncLockPath else { return true }
+         do {
+             guard let lock = try SyncLock.tryAcquireReportingErrors(at: lockPath) else {
+-                presentation.syncLockRefusal = .busy
+-                presentation.notice = .failed("Sync is running. Try again when it finishes.")
+-                return false
++                return true
+             }
+             lock.release()
+             return true
