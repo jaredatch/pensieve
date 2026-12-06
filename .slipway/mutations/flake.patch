@@ -1,0 +1,13 @@
+diff --git a/script/test.sh b/script/test.sh
+index a882e1f5..34c0a7e7 100755
+--- a/script/test.sh
++++ b/script/test.sh
+@@ -437,7 +437,7 @@ if [ "${PENSIEVE_TEST_RETRY_ALONE:-}" = "1" ] && [ "$status" -ne 0 ]; then
+       printf 'flaked=true\n' >> "$GITHUB_OUTPUT"
+     fi
+     if [ "$all_passed_alone" -eq 1 ]; then
+-      status=0
++      :
+     fi
+   fi
+ fi

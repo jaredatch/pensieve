@@ -1,0 +1,13 @@
+diff --git a/script/test.sh b/script/test.sh
+index a882e1f5..484eca99 100755
+--- a/script/test.sh
++++ b/script/test.sh
+@@ -345,7 +345,7 @@ if [ "$status" -ne 0 ] && [ -d "$bundle" ]; then
+ fi
+ 
+ # In CI (PENSIEVE_TEST_RETRY_ALONE=1), rerun up to three failed test classes alone once when the first shard run finished.
+-if [ "${PENSIEVE_TEST_RETRY_ALONE:-}" = "1" ] && [ "$status" -ne 0 ]; then
++if [ "$status" -ne 0 ]; then
+   if [ -z "$shard" ]; then
+     echo "test.sh: not retrying failed tests: retry requires a --shard run" >&2
+   elif [ "$status" -ne 65 ]; then

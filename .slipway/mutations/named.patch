@@ -1,0 +1,12 @@
+diff --git a/script/test.sh b/script/test.sh
+index a882e1f5..e4fb6680 100755
+--- a/script/test.sh
++++ b/script/test.sh
+@@ -411,6 +411,7 @@ if [ "${PENSIEVE_TEST_RETRY_ALONE:-}" = "1" ] && [ "$status" -ne 0 ]; then
+           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+             printf -- '- flaked under load: %s\n' "$flaked_test" >> "$GITHUB_STEP_SUMMARY"
+           fi
++          break
+         done
+       else
+         all_passed_alone=0

@@ -1,0 +1,12 @@
+diff --git a/script/test.sh b/script/test.sh
+index a882e1f5..d037b4c2 100755
+--- a/script/test.sh
++++ b/script/test.sh
+@@ -367,7 +367,6 @@ if [ "${PENSIEVE_TEST_RETRY_ALONE:-}" = "1" ] && [ "$status" -ne 0 ]; then
+       retry_rdir="$(mktemp -d "$DERIVED_DATA/TestRuns/run.XXXXXX")"
+       export TEST_RUNNER_PENSIEVE_TEST_TEMP_ROOT="$retry_rdir/tmp"
+       mkdir "$TEST_RUNNER_PENSIEVE_TEST_TEMP_ROOT"
+-      export TEST_RUNNER_GIT_CEILING_DIRECTORIES="$TEST_RUNNER_PENSIEVE_TEST_TEMP_ROOT"
+       retry_bundle="$retry_rdir/run.xcresult"
+       retry_status=0
+       set +e

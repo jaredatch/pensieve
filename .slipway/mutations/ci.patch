@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b24db391..2d8133bc 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -185,8 +185,6 @@ jobs:
+       - name: Test
+         timeout-minutes: 120 # Estimate 2386 s = 1408 s share + ceil(2 x 458.696 s worst 3 retries) + 60 s retry start/read; bound >= 3x.
+         id: tests
+-        env:
+-          PENSIEVE_TEST_RETRY_ALONE: '1'
+         run: ./script/test.sh --shard 2/3
+ 
+       - name: Upload failed test evidence

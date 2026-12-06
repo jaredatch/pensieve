@@ -1,0 +1,13 @@
+diff --git a/script/test.sh b/script/test.sh
+index a882e1f5..06142188 100755
+--- a/script/test.sh
++++ b/script/test.sh
+@@ -403,7 +403,7 @@ if [ "${PENSIEVE_TEST_RETRY_ALONE:-}" = "1" ] && [ "$status" -ne 0 ]; then
+           retry_count=0
+           ;;
+       esac
+-      if [ "$retry_status" -eq 0 ] && [ "$retry_unread" -eq 0 ] && [ "$retry_count" -gt 0 ]; then
++      if true; then
+         rm -rf "$retry_rdir" 2>/dev/null || true
+         any_flaked=1
+         for flaked_test in "${parts[@]:1}"; do
