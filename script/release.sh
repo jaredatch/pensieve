@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Keep the tap-write credential in shell memory only. Clear any inherited
-# export attribute before the first child, including checkout-path resolution.
+# Keep the tap-write and appcast-write credentials in shell memory only. Clear any
+# inherited export attribute before the first child, including checkout-path resolution.
 CASK_TAP_TOKEN="${TAP_GH_TOKEN:-}"
 export -n CASK_TAP_TOKEN
 unset TAP_GH_TOKEN
+APPCAST_TOKEN="${APPCAST_REPO_TOKEN:-}"
+export -n APPCAST_TOKEN
+unset APPCAST_REPO_TOKEN
 
 DMG_PATH=""
 DSYM_PATH=""
@@ -87,6 +90,7 @@ in that disposable shell. The caller owns cleanup_appcast_base and EXIT traps.
 
 --expect-tag requires TAG to match vVERSION before any release work.
 --check-tag performs that same check and exits without preparing a release.
+--publish reads and writes appcast.xml and checks branch rules with APPCAST_REPO_TOKEN; everything else uses GH_TOKEN.
 --publish-cask-only reads the live feed with GH_TOKEN and accesses the tap with TAP_GH_TOKEN.
 
 Dry run is the default when --publish is absent. Dry run builds the app,
@@ -480,11 +484,17 @@ tap_api() {
   fi
 }
 
+appcast_api() {
+  GH_TOKEN="$APPCAST_TOKEN" run_gh api "$@"
+}
+
 contents_api() {
   local repo="$1"
   shift
   if [ "$repo" = "$TAP_REPO" ]; then
     tap_api "$@"
+  elif [ "$repo" = "$PUBLIC_REPO" ]; then
+    appcast_api "$@"
   else
     run_gh api "$@"
   fi
@@ -522,7 +532,27 @@ publish_contents_file() (
   else
     log_response "$response" >&2 || true
     if [ "$(http_status "$response")" = 409 ]; then
-      echo "release: contents changed since preflight (HTTP 409); refusing to overwrite $repo/$contents_path. Read the current feed before retrying." >&2
+      local conflict
+      conflict="$(state_tool contents-conflict "$response")" || conflict="other"
+      case "$conflict" in
+        ruleset)
+          if [ "$repo" = "$TAP_REPO" ]; then
+            echo "release: repository rule refused write to $repo/$contents_path (HTTP 409); TAP_GH_TOKEN must be allowed to bypass rules on $repo" >&2
+          else
+            local target="$repo"
+            if [ -n "$branch" ]; then
+              target="$repo branch $branch"
+            fi
+            echo "release: repository rule refused update of $target ($contents_path, HTTP 409); APPCAST_REPO_TOKEN must be allowed to bypass rules on $target" >&2
+          fi
+          ;;
+        sha)
+          echo "release: contents changed since preflight (HTTP 409); refusing to overwrite $repo/$contents_path. Read the current contents before retrying." >&2
+          ;;
+        *)
+          echo "release: contents write refused (HTTP 409): $repo/$contents_path" >&2
+          ;;
+      esac
     else
       echo "release: contents write failed: $repo/$contents_path" >&2
     fi
@@ -550,15 +580,20 @@ cleanup_appcast_base() {
 # Empty output selects SHA-only parsing. A known 404 is absent only when the
 # caller explicitly permits it; transport, local I/O and parse failures stop.
 read_live_appcast() {
-  local branch="$1" output="$2" failure="$3" invalid="$4" allow_missing="${5:-0}" suffix="${6:-}"
+  local branch="$1" output="$2" failure="$3" invalid="$4" allow_missing="${5:-0}" suffix="${6:-}" scope="${7:-appcast}"
   local response status result=0
   LIVE_APPCAST_SHA=""
   LIVE_APPCAST_ABSENT=0
   response="$(mktemp "${TMPDIR:-/tmp}/pensieve-appcast-response.XXXXXX")" || {
     echo "release: $failure: local response creation failed" >&2; return 1;
   }
-  if run_gh api -X GET "repos/$PUBLIC_REPO/contents/appcast.xml" \
-      -f "ref=$branch" --include > "$response"; then
+  local fetch_rc=0
+  if [ "$scope" = appcast ]; then
+    appcast_api -X GET "repos/$PUBLIC_REPO/contents/appcast.xml" -f "ref=$branch" --include > "$response" || fetch_rc=$?
+  else
+    run_gh api -X GET "repos/$PUBLIC_REPO/contents/appcast.xml" -f "ref=$branch" --include > "$response" || fetch_rc=$?
+  fi
+  if [ "$fetch_rc" -eq 0 ]; then
     if [ -n "$output" ]; then
       if ! LIVE_APPCAST_SHA="$(state_tool contents "$response" "$output")"; then
         echo "release: $invalid" >&2
@@ -589,6 +624,7 @@ release_preflight() {
   APPCAST_PREFLIGHT=0
   cleanup_appcast_base || return 1
   APPCAST_SHA=""
+  [ -n "$APPCAST_TOKEN" ] || { echo "release: APPCAST_REPO_TOKEN is required for publication" >&2; return 1; }
   PUBLIC_BRANCH="$(resolve_public_branch)" || return 1
   rm -rf "$APPCAST_INPUT_DIR" || return 1
   mkdir -p "$APPCAST_INPUT_DIR" || return 1
@@ -601,6 +637,7 @@ release_preflight() {
   else
     APPCAST_SHA="$LIVE_APPCAST_SHA"
   fi
+  verify_appcast_token_access "$PUBLIC_BRANCH" || return 1
   APPCAST_PREFLIGHT=1
 }
 
@@ -782,6 +819,7 @@ if [ "$PUBLISH" -eq 1 ]; then
     echo "release: --publish requires SPARKLE_PRIVATE_KEY_FILE to point at the Sparkle private key export" >&2
     exit 64
   fi
+  [ -n "$APPCAST_TOKEN" ] || { echo "release: APPCAST_REPO_TOKEN is required for publication" >&2; exit 1; }
 fi
 
 if [ "$PUBLISH" -eq 1 ]; then

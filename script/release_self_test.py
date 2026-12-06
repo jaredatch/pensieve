@@ -102,8 +102,15 @@ def fail(message):
 s["calls"].append([cmd] + args)
 s.setdefault("child_credentials", []).append([cmd, os.environ.get("TAP_GH_TOKEN"),
     os.environ.get("CASK_TAP_TOKEN"), os.environ.get("GH_TOKEN")])
+appcast_token = s.get("appcast_token", "fixture-appcast-token")
+if appcast_token:
+    leaked = sorted(k for k, v in os.environ.items() if appcast_token in v)
+    if leaked:
+        s.setdefault("appcast_token_children", []).append([cmd, args, leaked])
 save()
 if cmd == "gh":
+    s.setdefault("gh_calls", []).append([args, os.environ.get("GH_TOKEN", "")])
+    save()
     if s.get("activate_gh_primary"):
         primary = pathlib.Path(s["activate_gh_primary"])
         primary.write_text("#!/bin/sh\necho changed-gh-binary >&2\nexit 93\n")
@@ -113,6 +120,44 @@ if cmd == "gh":
         s.setdefault("credential_calls", []).append([path, os.environ.get("GH_TOKEN", "")])
         save()
         method = args[args.index("-X") + 1] if "-X" in args else "GET"
+        if re.fullmatch(r"repos/[^/]+/[^/]+/rules/branches/[^/?]+", path.split("?")[0]):
+            from urllib.parse import parse_qs, urlsplit
+            page = int(parse_qs(urlsplit(path).query).get("page", ["1"])[0])
+            fault = s.get("rules_fault")
+            if fault == "failed" or (fault == "failed_page2" and page == 2):
+                print('HTTP/2.0 503 Failed\n\n{}' + s.get('response_tail', '')); fail("branch rules unavailable")
+            if fault == "malformed" or (fault == "malformed_page2" and page == 2):
+                print('HTTP/2.0 200 OK\n\n{"bad":'); sys.exit(0)
+            if "branch_rules" in s:
+                rules = s["branch_rules"]
+            else:
+                rules = [
+                    {"type": "update", "ruleset_id": 25972052, "ruleset_source": "jaredatch/pensieve"},
+                    {"type": "non_fast_forward", "ruleset_id": 25972048, "ruleset_source": "jaredatch/pensieve"},
+                ]
+            size = s.get("rules_page_size", 100)
+            entries = rules[(page - 1) * size:page * size]
+            print('HTTP/2.0 200 OK')
+            if page * size < len(rules):
+                print('Link: <https://api.github.com/' + path.split("?")[0] + '?per_page=100&page=' + str(page + 1) + '>; rel="next"')
+            print('\n' + json.dumps(entries)); sys.exit(0)
+        if re.fullmatch(r"repos/[^/]+/[^/]+/rulesets/[0-9]+", path):
+            ruleset_id = int(path.rsplit("/", 1)[-1])
+            rulesets = s.get("rulesets", {})
+            if str(ruleset_id) in rulesets:
+                entry = rulesets[str(ruleset_id)]
+            elif ruleset_id == 25972052:
+                bypass = "always" if os.environ.get("GH_TOKEN", "") == appcast_token else "never"
+                entry = {"id": 25972052, "name": "slipway: landing owns master and green", "current_user_can_bypass": bypass}
+            elif ruleset_id == 25972048:
+                entry = {"id": 25972048, "name": "slipway: no force pushes", "current_user_can_bypass": "never"}
+            else:
+                entry = "fail"
+            if entry == "fail":
+                print('HTTP/2.0 ' + s.get('fail_status', '503') + ' Failed\n\n{}' + s.get('response_tail', '')); fail("ruleset unavailable")
+            if entry == "malformed":
+                print('HTTP/2.0 200 OK\n\n{"bad":'); sys.exit(0)
+            print('HTTP/2.0 200 OK\n\n' + json.dumps(entry)); sys.exit(0)
         if re.fullmatch(r"repos/[^/]+/[^/]+/releases", path.split("?")[0]):
             from urllib.parse import parse_qs, urlsplit
             page = int(parse_qs(urlsplit(path).query).get("page", ["1"])[0])
@@ -153,9 +198,17 @@ if cmd == "gh":
         kind = "appcast" if "appcast.xml" in path else "cask" if "pensieve.rb" in path else "release" if "/releases/tags/" in path else "tag" if "/git/ref/" in path else "repo"
         if method == "PUT":
             fields = dict(a.split("=", 1) for i, a in enumerate(args) if i and args[i-1] == "-f")
+            if kind in s.get("put_409", {}):
+                body = s["put_409"][kind]
+                print('HTTP/2.0 409 Conflict\n\n' + body + s.get('response_tail', '')); fail("put refused")
             if s.get("race") == kind:
                 s[kind] = s.get("race_content", s[kind]); s[kind + "_sha"] = "b" * 40
-                print('HTTP/2.0 409 Conflict\n\n{}' + s.get('response_tail', '')); fail("lost write race")
+                target = "appcast.xml" if kind == "appcast" else "Casks/pensieve.rb"
+                body = json.dumps({"message": target + " does not match " + fields.get("sha", "")})
+                print('HTTP/2.0 409 Conflict\n\n' + body + s.get('response_tail', '')); fail("lost write race")
+            if kind == "appcast" and (s.get("ruleset_refuse_appcast") or os.environ.get("GH_TOKEN", "") != appcast_token):
+                body = json.dumps({"message": "Repository rule violations found\n\nCannot update this protected ref.\n"})
+                print('HTTP/2.0 409 Conflict\n\n' + body + s.get('response_tail', '')); fail("repository rule violations")
             if fields.get("sha", "") != s[kind + "_sha"]: fail("unguarded PUT")
             s[kind] = base64.b64decode(fields["content"]).decode()
             s[kind + "_sha"] = "b" * 40
@@ -182,7 +235,15 @@ if cmd == "gh":
             if not re.fullmatch(r"repos/[^/]+/[^/]+", path):
                 s["unexpected_call"] = [cmd] + args
                 fail("unexpected stub call " + cmd + " " + repr(args))
-            print(s.get("branch", "master")); sys.exit(0)
+            if "--jq" in args:
+                print(s.get("branch", "master")); sys.exit(0)
+            repo_obj = {"default_branch": s.get("branch", "master")}
+            if "repo_permissions" in s:
+                if s["repo_permissions"] is not None:
+                    repo_obj["permissions"] = s["repo_permissions"]
+            else:
+                repo_obj["permissions"] = {"push": True}
+            print('HTTP/2.0 200 OK\n\n' + json.dumps(repo_obj)); sys.exit(0)
         if kind == "tag": value = {"object": {"type": "commit", "sha": s.get("target", "a" * 40)}}
         elif kind == "release": value = s["release"]
         else:
@@ -974,6 +1035,7 @@ sys.exit(result.returncode)
                         NOTARY_CMD="notary", STAPLER_CMD="stapler",
                         GENERATE_APPCAST_CMD=str(bin_dir / "generate"), VERIFY_UPDATE_CMD="verify",
                         GH_TOKEN="fixture-public-token", TAP_GH_TOKEN="fixture-tap-token",
+                        APPCAST_REPO_TOKEN="fixture-appcast-token",
                         SPARKLE_PRIVATE_KEY_FILE=str(self.root / "fixture-key"))
         self.substitute_fixture_source(self.root / "script/package.sh", '/usr/bin/strip', shlex.quote(str(bin_dir / "strip")))
         self.substitute_fixture_source(self.root / "script/package_artifacts.py",
@@ -1907,7 +1969,7 @@ sys.exit(result.returncode)
                     'publish_contents_file "$TAP_REPO" Casks/pensieve.rb "$REPO/contents.rb" fixture "" "' + SHA + '"')
                 self.assertEqual(result.returncode, 0 if status == 200 else 1, "only the PUT decides publication success")
                 if status == 409:
-                    self.assertIn("contents changed since preflight (HTTP 409)", result.stderr)
+                    self.assertIn("contents write refused (HTTP 409)", result.stderr)
                 elif status == 503:
                     self.assertIn("contents write failed", result.stderr)
 
@@ -2966,6 +3028,413 @@ fi''')
                     self.assertIn("invalid 'provenance' state", result.stderr)
                 finally:
                     if unreadable: source.chmod(0o600)
+
+    def release_lines(self, output):
+        return [line for line in output.splitlines() if line.startswith("release:")]
+
+    @staticmethod
+    def is_appcast_token_gh_call(args):
+        if not args or args[0] != "api":
+            return False
+        path = next((a for a in args if a.startswith("repos/")), "")
+        if "contents/appcast.xml" in path:
+            return True
+        if "/rules/branches/" in path or "/rulesets/" in path:
+            return True
+        if re.fullmatch(r"repos/[^/]+/[^/]+", path) and "--jq" not in args:
+            return True
+        return False
+
+    def assert_appcast_token_publish_scope(self, output):
+        self.assertNotIn("fixture-appcast-token", output, "appcast token must never appear in output")
+        gh_calls = self.state.get("gh_calls", [])
+        self.assertTrue(gh_calls, "publish must make gh calls")
+        appcast_calls = [args for args, _ in gh_calls if self.is_appcast_token_gh_call(args)]
+        other_calls = [args for args, _ in gh_calls if not self.is_appcast_token_gh_call(args)]
+        self.assertTrue(any("contents/appcast.xml" in a for args in appcast_calls for a in args))
+        self.assertTrue(any("/rules/branches/" in a for args in appcast_calls for a in args))
+        self.assertTrue(any("/rulesets/" in a for args in appcast_calls for a in args))
+        self.assertTrue(any(a == "repos/jaredatch/pensieve" and "--jq" not in args for args in appcast_calls for a in args))
+        self.assertTrue(other_calls, "non-appcast gh calls must still run")
+        for args, token in gh_calls:
+            expected = "fixture-appcast-token" if self.is_appcast_token_gh_call(args) else "fixture-public-token"
+            self.assertEqual(token, expected, f"unexpected token for gh {args}")
+        leaked = self.state.get("appcast_token_children", [])
+        self.assertTrue(leaked, "appcast gh calls must receive the fixture token")
+        for cmd, args, keys in leaked:
+            self.assertEqual(cmd, "gh", f"non-gh child received appcast token: {cmd} {args} {keys}")
+            self.assertEqual(keys, ["GH_TOKEN"], f"appcast token leaked under unexpected env var: {keys}")
+            self.assertTrue(self.is_appcast_token_gh_call(args), f"non-appcast gh call received token: {args}")
+
+    def test_missing_appcast_token_stops_before_any_remote_call(self):
+        original = json.loads(json.dumps(self.state))
+        saved_token = self.env["APPCAST_REPO_TOKEN"]
+        try:
+            for live in (False, True):
+                for value in (None, ""):
+                    with self.subTest(live=live, token=value):
+                        self.state = json.loads(json.dumps(original))
+                        if live:
+                            self.state.update(release=self.state["expected_release"], appcast=feed())
+                        if value is None:
+                            self.env.pop("APPCAST_REPO_TOKEN", None)
+                        else:
+                            self.env["APPCAST_REPO_TOKEN"] = value
+                        output = self.run_release(expected=1)
+                        lines = self.release_lines(output)
+                        self.assertTrue(any("APPCAST_REPO_TOKEN" in line for line in lines), lines)
+                        self.assertFalse(any(call[0] == "gh" for call in self.state["calls"]),
+                                         "missing token must stop before any gh call")
+                        self.assertEqual(self.state["builds"], 0)
+                        self.assertEqual(self.state["writes"], [])
+        finally:
+            self.env["APPCAST_REPO_TOKEN"] = saved_token
+
+    def test_appcast_token_without_push_access_stops_before_build(self):
+        original = json.loads(json.dumps(self.state))
+        for permissions in ({"push": False}, None):
+            with self.subTest(permissions=permissions):
+                self.state = dict(json.loads(json.dumps(original)), repo_permissions=permissions)
+                output = self.run_release(expected=1)
+                lines = self.release_lines(output)
+                self.assertTrue(
+                    any("APPCAST_REPO_TOKEN" in line and "cannot write" in line and "jaredatch/pensieve" in line
+                        for line in lines),
+                    lines)
+                self.assertIn(["repos/jaredatch/pensieve", "fixture-appcast-token"], self.state["credential_calls"])
+                self.assertEqual(self.state["builds"], 0)
+                self.assertEqual(self.state["writes"], [])
+
+    def test_appcast_token_the_ruleset_refuses_stops_before_build(self):
+        original = json.loads(json.dumps(self.state))
+        # Update rule with never, pull_requests_only, or omitted bypass stops before build and escapes name.
+        for bypass, name in (("never", "slipway: landing\n::error::master"),
+                             ("pull_requests_only", "PRs required"),
+                             (None, "No bypass key")):
+            with self.subTest(bypass=bypass, name=name):
+                self.state = json.loads(json.dumps(original))
+                entry = {"id": 25972052, "name": name}
+                if bypass is not None:
+                    entry["current_user_can_bypass"] = bypass
+                self.state["rulesets"] = {"25972052": entry}
+                output = self.run_release(expected=1)
+                assert_safe_diagnostic(self, output)
+                lines = self.release_lines(output)
+                escaped = STATE_TOOL.diagnostic_text(name)
+                self.assertTrue(any(escaped in line and "master" in line for line in lines), lines)
+                self.assertEqual(self.state["builds"], 0)
+                self.assertEqual(self.state["writes"], [])
+
+        # Ruleset read failure stops before build and names the branch and ruleset ID.
+        with self.subTest(case="ruleset_read_failure"):
+            self.state = dict(json.loads(json.dumps(original)), rulesets={"25972052": "fail"})
+            output = self.run_release(expected=1)
+            lines = self.release_lines(output)
+            self.assertTrue(any("25972052" in line and "master" in line for line in lines), lines)
+            self.assertEqual(self.state["builds"], 0)
+            self.assertEqual(self.state["writes"], [])
+
+        # Paginated branch rules: page 1 allows, page 2 denies -> stops and names page 2 ruleset.
+        two_page_rules = [
+            {"type": "update", "ruleset_id": 101, "ruleset_source": "jaredatch/pensieve"},
+            {"type": "update", "ruleset_id": 102, "ruleset_source": "jaredatch/pensieve"},
+        ]
+        with self.subTest(case="second_page_denies"):
+            self.state = dict(json.loads(json.dumps(original)),
+                              branch_rules=two_page_rules, rules_page_size=1,
+                              rulesets={
+                                  "101": {"id": 101, "name": "first-page-rule", "current_user_can_bypass": "always"},
+                                  "102": {"id": 102, "name": "second-page-rule", "current_user_can_bypass": "never"},
+                              })
+            output = self.run_release(expected=1)
+            lines = self.release_lines(output)
+            self.assertTrue(any("second-page-rule" in line and "master" in line for line in lines), lines)
+            self.assertEqual(self.state["builds"], 0)
+            self.assertEqual(self.state["writes"], [])
+
+        # Failed or malformed second page stops before build.
+        for fault in ("failed_page2", "malformed_page2"):
+            with self.subTest(case=fault):
+                self.state = dict(json.loads(json.dumps(original)),
+                                  branch_rules=two_page_rules, rules_page_size=1, rules_fault=fault)
+                output = self.run_release(expected=1)
+                lines = self.release_lines(output)
+                self.assertTrue(any("master" in line and "page 2" in line for line in lines), lines)
+                self.assertEqual(self.state["builds"], 0)
+                self.assertEqual(self.state["writes"], [])
+
+        # always and exempt across pages both allow publication.
+        with self.subTest(case="always_and_exempt_allow"):
+            self.state = dict(json.loads(json.dumps(original)),
+                              branch_rules=two_page_rules, rules_page_size=1,
+                              rulesets={
+                                  "101": {"id": 101, "name": "first-page-rule", "current_user_can_bypass": "always"},
+                                  "102": {"id": 102, "name": "second-page-rule", "current_user_can_bypass": "exempt"},
+                              })
+            self.run_release(expected=0)
+            self.assertEqual(self.state["builds"], 1)
+            self.assertEqual(self.state["writes"], ["create", "appcast"])
+
+        # creation, deletion, and non_fast_forward rules never stop the run whatever they answer.
+        with self.subTest(case="non_update_rules_ignored"):
+            self.state = dict(json.loads(json.dumps(original)),
+                              branch_rules=[
+                                  {"type": "creation", "ruleset_id": 201, "ruleset_source": "jaredatch/pensieve"},
+                                  {"type": "deletion", "ruleset_id": 202, "ruleset_source": "jaredatch/pensieve"},
+                                  {"type": "non_fast_forward", "ruleset_id": 203, "ruleset_source": "jaredatch/pensieve"},
+                              ],
+                              rulesets={
+                                  "201": {"id": 201, "name": "no-create", "current_user_can_bypass": "never"},
+                                  "202": {"id": 202, "name": "no-delete", "current_user_can_bypass": "never"},
+                                  "203": {"id": 203, "name": "slipway: no force pushes", "current_user_can_bypass": "never"},
+                              })
+            self.run_release(expected=0)
+            self.assertEqual(self.state["builds"], 1)
+            self.assertEqual(self.state["writes"], ["create", "appcast"])
+
+        # Live release + live appcast still stops on never without download/upload/write.
+        with self.subTest(case="live_release_stops_on_never"):
+            self.state = dict(json.loads(json.dumps(original)),
+                              release=original["expected_release"], appcast=feed(),
+                              rulesets={"25972052": {"id": 25972052, "name": "slipway: landing owns master and green",
+                                                     "current_user_can_bypass": "never"}})
+            output = self.run_release(expected=1)
+            lines = self.release_lines(output)
+            self.assertTrue(any("slipway: landing owns master and green" in line and "master" in line for line in lines), lines)
+            self.assertEqual(self.state["builds"], 0)
+            self.assertEqual(self.state["writes"], [])
+            self.assertFalse(any(call[:2] == ["gh", "release"] and call[2] in ("download", "upload")
+                                 for call in self.state["calls"]))
+
+    def test_appcast_token_reaches_only_its_own_gh_calls(self):
+        original = json.loads(json.dumps(self.state))
+        # Wrap python3 to audit every Python child (state_tool, minimum_system, package_artifacts).
+        python = self.root / "bin/python3"
+        python.write_text('#!/usr/bin/python3\nimport json, os, sys\n'
+                          'p = os.environ["RELEASE_TEST_STATE"]\ns = json.load(open(p))\n'
+                          'child = "gh-python" if sys.argv[1].endswith("/gh") else "state-python" if sys.argv[1].endswith("release_state.py") else "other-python"\n'
+                          's.setdefault("python_children", []).append(child)\n'
+                          'token = s.get("appcast_token", "fixture-appcast-token")\n'
+                          'leaked = sorted(k for k, v in os.environ.items() if token in v or "inherited-export-fixture" in v)\n'
+                          'if leaked and child != "gh-python":\n'
+                          '    s.setdefault("appcast_token_children", []).append([child, sys.argv[1:], leaked])\n'
+                          'open(p, "w").write(json.dumps(s))\nos.execv("/usr/bin/python3", ["python3"] + sys.argv[1:])\n')
+        python.chmod(0o755)
+        trace = self.root / "appcast-export-flags"
+        startup = self.root / "appcast-export-probe.sh"
+        startup.write_text('set -T\ntrap \'case "$BASH_COMMAND" in /usr/libexec/PlistBuddy*|dirname*) '
+                           'printf "command=%s\\n" "$BASH_COMMAND" >> "$RELEASE_EXPORT_TRACE"; '
+                           'declare -p APPCAST_REPO_TOKEN APPCAST_TOKEN >> "$RELEASE_EXPORT_TRACE" 2>/dev/null || true ;; esac\' DEBUG\n')
+        self.env.update(APPCAST_TOKEN="inherited-export-fixture", BASH_ENV=str(startup),
+                        RELEASE_EXPORT_TRACE=str(trace))
+
+        # 1. Fresh --publish run
+        output = self.run_release(expected=0)
+        self.assertEqual(self.state["writes"], ["create", "appcast"])
+        self.assert_appcast_token_publish_scope(output)
+        self.assertIn("state-python", self.state.get("python_children", []))
+        exports = trace.read_text()
+        self.assertIn("/usr/libexec/PlistBuddy", exports)
+        self.assertIn("command=dirname", exports)
+        self.assertNotRegex(exports, r'declare -x (?:APPCAST_REPO_TOKEN|APPCAST_TOKEN)',
+                            "absolute system children must not inherit the appcast token")
+
+        # 2. --publish --first-release with no feed yet
+        self.state = dict(json.loads(json.dumps(original)), appcast=None, appcast_sha="")
+        output = self.run_release(expected=0, first=True)
+        self.assertEqual(self.state["writes"], ["create", "appcast"])
+        self.assert_appcast_token_publish_scope(output)
+        appcast_gets = [token for args, token in self.state["gh_calls"]
+                        if args[:3] == ["api", "-X", "GET"] and any("contents/appcast.xml" in a for a in args)]
+        appcast_puts = [token for args, token in self.state["gh_calls"]
+                        if args[:1] == ["api"] and "-X" in args and args[args.index("-X") + 1] == "PUT"
+                        and any("contents/appcast.xml" in a for a in args)]
+        self.assertTrue(appcast_gets and all(t == "fixture-appcast-token" for t in appcast_gets))
+        self.assertEqual(appcast_puts, ["fixture-appcast-token"])
+
+        # 3. --publish-cask-only with the token set
+        self.state = dict(json.loads(json.dumps(original)), appcast=feed())
+        self.cask_artifact()
+        output = self.run_release(cask_only=True, expected=0)
+        self.assertEqual(self.state["writes"], ["cask"])
+        self.assertNotIn("fixture-appcast-token", output)
+        self.assertEqual(self.state.get("appcast_token_children", []), [])
+        self.assertFalse(any(token == "fixture-appcast-token" for _, token in self.state.get("gh_calls", [])))
+
+    def test_signing_step_gives_the_appcast_token_only_to_the_publish_run(self):
+        runner = self.root / "runner temp"; runner.mkdir()
+        audit_log = self.root / "signer-audit.jsonl"
+        step = subprocess.run(["/usr/bin/ruby", "-ryaml", "-e",
+                               'puts YAML.load_file(ARGV[0]).fetch("jobs").fetch("release").fetch("steps").find { |s| s["name"] == "Sign, notarize, and publish" }.fetch("run")',
+                               str(ROOT / ".github/workflows/release.yml")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(step.returncode, 0, step.stderr)
+
+        # Wrap script/release.sh in the fixture checkout so we observe the exact entry env
+        # of both --check-tag and --publish.
+        real_release = self.root / "script/release.real.sh"
+        (self.root / "script/release.sh").rename(real_release)
+        wrapper = self.root / "script/release.sh"
+        wrapper.write_text('#!/usr/bin/python3\nimport json, os, pathlib, sys\n'
+                           'token = "fixture-appcast-token"\n'
+                           'leaked = sorted(k for k, v in os.environ.items() if token in v or "inherited-export-fixture" in v)\n'
+                           'with open(os.environ["SIGNER_AUDIT_LOG"], "a") as fh:\n'
+                           '    fh.write(json.dumps(["release.sh", sys.argv[1:], leaked]) + "\\n")\n'
+                           'target = str(pathlib.Path(__file__).resolve().parent / "release.real.sh")\n'
+                           'os.execv("/bin/bash", ["/bin/bash", target] + sys.argv[1:])\n')
+        wrapper.chmod(0o755)
+
+        # Recording stand-ins for every tool called by the signing step (setup and cleanup).
+        def install_recorder(name, body):
+            tool = self.root / "bin" / name
+            tool.write_text('#!/usr/bin/python3\nimport json, os, sys\n'
+                            'token = "fixture-appcast-token"\n'
+                            'leaked = sorted(k for k, v in os.environ.items() if token in v or "inherited-export-fixture" in v)\n'
+                            'with open(os.environ["SIGNER_AUDIT_LOG"], "a") as fh:\n'
+                            '    fh.write(json.dumps([' + repr(name) + ', sys.argv[1:], leaked]) + "\\n")\n'
+                            + body + '\n')
+            tool.chmod(0o755)
+
+        install_recorder("security",
+                         'if sys.argv[1:2] == ["list-keychains"] and "-s" not in sys.argv:\n'
+                         '    print(\'"/fixture/login.keychain-db"\')\n'
+                         'elif sys.argv[1:2] == ["find-identity"]:\n'
+                         '    print(\'  1) AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA "Developer ID Application: Fixture (TEAMID)"\')\n'
+                         'sys.exit(0)')
+        for name, real in (("uuidgen", "/usr/bin/uuidgen"), ("base64", "/usr/bin/base64"),
+                           ("chmod", "/bin/chmod"), ("tr", "/usr/bin/tr"),
+                           ("sed", "/usr/bin/sed"), ("head", "/usr/bin/head"), ("rm", "/bin/rm")):
+            install_recorder(name, f'os.execv({real!r}, [{real!r}] + sys.argv[1:])')
+
+        product = self.root / "build/package-dd/Build/Products/Release/Pensieve.app/Contents/Info.plist"
+        product.parent.mkdir(parents=True, exist_ok=True)
+        product.write_text('<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>' + self.state["version"] + '</string></dict></plist>')
+        self.state_path.write_text(json.dumps(self.state))
+
+        env = dict(self.env, RUNNER_TEMP=str(runner), GITHUB_REF_NAME="v" + VERSION,
+                   SIGNER_AUDIT_LOG=str(audit_log),
+                   APPCAST_REPO_TOKEN="fixture-appcast-token",
+                   appcast_repo_token="inherited-export-fixture",
+                   DEVELOPER_ID_P12=base64.b64encode(b"fixture-p12").decode(),
+                   DEVELOPER_ID_P12_PASSWORD="fixture-password", NOTARY_API_KEY_P8="fixture-p8",
+                   NOTARY_ISSUER_ID="fixture-issuer", NOTARY_KEY_ID="fixture-id", SPARKLE_PRIVATE_KEY="fixture-key")
+        result = subprocess.run(["/bin/bash", "-c", step.stdout], cwd=self.root, env=env,
+                                capture_output=True, text=True, timeout=RELEASE_RUN_TIMEOUT)
+        self.state = json.loads(self.state_path.read_text())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        output = result.stdout + result.stderr
+        self.assertEqual(self.state["writes"], ["create", "appcast"])
+        self.assert_appcast_token_publish_scope(output)
+
+        entries = [json.loads(line) for line in audit_log.read_text().splitlines() if line.strip()]
+        seen_cmds = {cmd for cmd, _, _ in entries}
+        for required in ("release.sh", "uuidgen", "base64", "chmod", "security", "tr", "sed", "head", "rm"):
+            self.assertIn(required, seen_cmds, f"expected signing step to invoke {required}")
+        self.assertTrue(any(cmd == "security" and args[:1] == ["delete-keychain"] for cmd, args, _ in entries),
+                        "cleanup trap must run security delete-keychain")
+        self.assertTrue(any(cmd == "release.sh" and "--check-tag" in args for cmd, args, _ in entries))
+        publish_entries = [(cmd, args, leaked) for cmd, args, leaked in entries
+                           if cmd == "release.sh" and "--publish" in args]
+        self.assertEqual(len(publish_entries), 1)
+        self.assertEqual(publish_entries[0][2], ["APPCAST_REPO_TOKEN"])
+        other_leaks = [(cmd, args, leaked) for cmd, args, leaked in entries
+                       if leaked and not (cmd == "release.sh" and "--publish" in args)]
+        self.assertEqual(other_leaks, [], f"unexpected children received appcast token: {other_leaks}")
+
+    def test_refused_writes_name_their_own_cause_at_each_destination(self):
+        original = json.loads(json.dumps(self.state))
+        ruleset_body = json.dumps({"message": "Repository rule violations found\n\nCannot update this protected ref.\n"})
+        cases = (
+            ("ruleset", ruleset_body, ruleset_body),
+            ("sha", json.dumps({"message": "appcast.xml does not match " + SHA}),
+             json.dumps({"message": "Casks/pensieve.rb does not match " + SHA})),
+            ("sha_is_at", json.dumps({"message": "appcast.xml is at " + "b" * 40 + " but expected " + SHA}),
+             json.dumps({"message": "Casks/pensieve.rb is at " + "b" * 40 + " but expected " + SHA})),
+            ("empty", "{}", "{}"),
+            ("other", json.dumps({"message": "Some other conflict"}), json.dumps({"message": "Some other conflict"})),
+        )
+        for label, appcast_body, cask_body in cases:
+            with self.subTest(destination="appcast", case=label):
+                self.state = dict(json.loads(json.dumps(original)), put_409={"appcast": appcast_body})
+                output = self.run_release(expected=1)
+                lines = self.release_lines(output)
+                if label == "ruleset":
+                    self.assertTrue(
+                        any("repository rule" in line and "jaredatch/pensieve" in line
+                            and "master" in line and "APPCAST_REPO_TOKEN" in line for line in lines),
+                        lines)
+                    self.assertFalse(any("contents changed since preflight" in line for line in lines), lines)
+                    self.assertFalse(any("TAP_GH_TOKEN" in line for line in lines), lines)
+                elif label in ("sha", "sha_is_at"):
+                    self.assertTrue(
+                        any("contents changed since preflight (HTTP 409)" in line
+                            and "jaredatch/pensieve/appcast.xml" in line for line in lines),
+                        lines)
+                    self.assertFalse(any("repository rule" in line for line in lines), lines)
+                else:
+                    self.assertTrue(
+                        any("refused" in line and "409" in line
+                            and "jaredatch/pensieve/appcast.xml" in line for line in lines),
+                        lines)
+                    self.assertFalse(any("contents changed since preflight" in line for line in lines), lines)
+                    self.assertFalse(any("repository rule" in line for line in lines), lines)
+
+            with self.subTest(destination="cask", case=label):
+                self.state = dict(json.loads(json.dumps(original)), appcast=feed(), put_409={"cask": cask_body})
+                self.cask_artifact()
+                output = self.run_release(cask_only=True, expected=1)
+                lines = self.release_lines(output)
+                if label == "ruleset":
+                    self.assertTrue(
+                        any("repository rule" in line and "jaredatch/homebrew-tap" in line
+                            and "TAP_GH_TOKEN" in line for line in lines),
+                        lines)
+                    self.assertFalse(any("contents changed since preflight" in line for line in lines), lines)
+                    self.assertFalse(any("APPCAST_REPO_TOKEN" in line for line in lines), lines)
+                elif label in ("sha", "sha_is_at"):
+                    self.assertTrue(
+                        any("contents changed since preflight (HTTP 409)" in line
+                            and "jaredatch/homebrew-tap/Casks/pensieve.rb" in line for line in lines),
+                        lines)
+                    self.assertFalse(any("repository rule" in line for line in lines), lines)
+                else:
+                    self.assertTrue(
+                        any("refused" in line and "409" in line
+                            and "jaredatch/homebrew-tap/Casks/pensieve.rb" in line for line in lines),
+                        lines)
+                    self.assertFalse(any("contents changed since preflight" in line for line in lines), lines)
+                    self.assertFalse(any("repository rule" in line for line in lines), lines)
+
+    def test_rerun_after_ruleset_refusal_finishes_the_release(self):
+        # Run 1: release is created, then appcast write is refused by a repository rule.
+        self.state["ruleset_refuse_appcast"] = True
+        output1 = self.run_release(expected=1)
+        self.assertEqual(self.state["writes"], ["create"])
+        lines1 = self.release_lines(output1)
+        self.assertTrue(any("repository rule" in line and "APPCAST_REPO_TOKEN" in line for line in lines1), lines1)
+        self.assertFalse(any("contents changed since preflight" in line for line in lines1), lines1)
+
+        # Fresh checkout: remove build/ and all temporary files; keep only remote stub state.
+        shutil.rmtree(self.root / "build")
+        tmp_dir = self.root / "tmp"
+        shutil.rmtree(tmp_dir)
+        tmp_dir.mkdir()
+        self.assertFalse((self.root / "build").exists())
+        self.assertEqual(list(tmp_dir.iterdir()), [])
+
+        # Run 2: refusal lifted; rerun rebuilds, replaces assets, and publishes appcast with appcast token.
+        self.state.pop("ruleset_refuse_appcast")
+        self.state["gh_calls"] = []
+        self.run_release(expected=0)
+        self.assertEqual(self.state["writes"], ["create", "replace", "appcast"])
+        self.assert_release_assets_and_appcast()
+        appcast_puts = [token for args, token in self.state["gh_calls"]
+                        if args[:1] == ["api"] and "-X" in args and args[args.index("-X") + 1] == "PUT"
+                        and any("contents/appcast.xml" in a for a in args)]
+        self.assertEqual(appcast_puts, ["fixture-appcast-token"])
+
+        # Run 3: cask-only finishes the Homebrew tap update.
+        self.run_release(cask_only=True, expected=0)
+        self.assertEqual(self.state["writes"], ["create", "replace", "appcast", "cask"])
 
 
 class PublishedTextSweepTests(unittest.TestCase):

@@ -277,35 +277,109 @@ def release_state(value, version, require_uploaded=False):
     return json.dumps(action, sort_keys=True)
 
 
-def draft_page(path, page, repo, output):
-    """Follow only the next page of this repository's release list, failing closed."""
+def paginated_list_page(path, page, path_matches, label, output):
+    """Follow only the next page of an expected repository list endpoint, failing closed."""
     headers, body = re.split(rb"\r?\n\r?\n", Path(path).read_bytes(), maxsplit=1)
-    require(re.match(rb"HTTP/\S+ 200\b", headers), "draft list has unexpected HTTP response")
+    require(re.match(rb"HTTP/\S+ 200\b", headers), f"{label} has unexpected HTTP response")
     entries = json.loads(body)
-    require(isinstance(entries, list) and len(entries) <= 100, "draft list page is not a release list")
+    require(isinstance(entries, list) and len(entries) <= 100, f"{label} page is not a list")
     next_page = None
     for line in headers.decode("ascii").splitlines()[1:]:
         if not line.lower().startswith("link:"):
             continue
         for link in line.split(":", 1)[1].split(","):
             match = re.fullmatch(r'\s*<([^>]+)>;\s*rel="([^" ]+)"\s*', link)
-            require(match, "draft list has malformed pagination")
+            require(match, f"{label} has malformed pagination")
             if match[2] != "next":
                 continue
-            require(next_page is None, "draft list has duplicate next page")
+            require(next_page is None, f"{label} has duplicate next page")
             url = urlsplit(match[1])
             query = parse_qs(url.query)
             require(url.scheme == "https" and url.netloc == "api.github.com"
-                    and url.path == f"/repos/{repo}/releases" and not url.fragment,
-                    "draft list has unexpected next page URL")
+                    and path_matches(url.path) and not url.fragment,
+                    f"{label} has unexpected next page URL")
             require(query == {"per_page": ["100"], "page": [str(page + 1)]},
-                    "draft list has missing or unexpected next page")
+                    f"{label} has missing or unexpected next page")
             next_page = page + 1
     collected = json.loads(Path(output).read_text())
     collected.extend(entries)
     Path(output).write_text(json.dumps(collected))
     # Also read beyond a full terminal page: unknown never becomes absent.
     return next_page or (page + 1 if len(entries) == 100 else "absent")
+
+
+def draft_page(path, page, repo, output):
+    """Follow only the next page of this repository's release list, failing closed."""
+    return paginated_list_page(path, page, lambda url_path: url_path == f"/repos/{repo}/releases", "draft list", output)
+
+
+def repo_push(path):
+    value = response_json(path)
+    permissions = value.get("permissions")
+    require(isinstance(permissions, dict), "repository response has no permissions")
+    require(permissions.get("push") is True, "token lacks push permission")
+
+
+def branch_rules_page(path, page, repo, branch, output):
+    """Follow only the next page of this branch's rules list, failing closed."""
+    expected = f"/repos/{repo}/rules/branches/{branch}"
+    by_id = re.compile(rf"/repositories/[0-9]+/rules/branches/{re.escape(branch)}")
+    return paginated_list_page(
+        path, page, lambda url_path: url_path == expected or bool(by_id.fullmatch(url_path)),
+        "branch rules", output)
+
+
+def update_ruleset_ids(path):
+    entries = json.loads(Path(path).read_text())
+    require(isinstance(entries, list), "branch rules list is not a list")
+    ids, seen = [], set()
+    for entry in entries:
+        require(isinstance(entry, dict), "branch rules entry is not an object")
+        rule_type = entry.get("type")
+        require(isinstance(rule_type, str) and bool(rule_type), "branch rules entry has invalid type")
+        ruleset_id = entry.get("ruleset_id")
+        require(type(ruleset_id) is int and ruleset_id > 0, "branch rules entry has invalid ruleset_id")
+        if rule_type != "update":
+            continue
+        if ruleset_id not in seen:
+            seen.add(ruleset_id)
+            ids.append(ruleset_id)
+    return ids
+
+
+def ruleset_bypass(path, expected_id):
+    value = response_json(path)
+    if "id" in value:
+        require(type(value["id"]) is int and value["id"] == expected_id,
+                f"ruleset {expected_id} read returned another ID")
+    bypass = value.get("current_user_can_bypass")
+    if bypass in ("always", "exempt"):
+        return "allow"
+    name = value.get("name")
+    if isinstance(name, str) and name:
+        return "deny " + diagnostic_text(name)
+    return "deny_unnamed"
+
+
+def contents_conflict_kind(path):
+    response = Path(path).read_bytes()
+    parts = re.split(rb"\r?\n\r?\n", response, maxsplit=1)
+    if len(parts) != 2:
+        return "other"
+    try:
+        value = json.loads(parts[1])
+    except (ValueError, UnicodeDecodeError):
+        return "other"
+    if not isinstance(value, dict):
+        return "other"
+    message = value.get("message")
+    if not isinstance(message, str):
+        return "other"
+    if "Repository rule violations found" in message:
+        return "ruleset"
+    if "does not match" in message or re.search(r"\bis at [a-f0-9]{40} but expected [a-f0-9]{40}\b", message):
+        return "sha"
+    return "other"
 
 
 def normalized_notes(text):
@@ -374,6 +448,18 @@ def main(args):
         print(release_state(response_json(args[1]), args[2], args[3] == "live"))
     elif mode == "draft-page":
         print(draft_page(args[1], int(args[2]), args[3], args[4]))
+    elif mode == "repo-push":
+        repo_push(args[1])
+    elif mode == "branch-rules-page":
+        print(branch_rules_page(args[1], int(args[2]), args[3], args[4], args[5]))
+    elif mode == "update-ruleset-ids":
+        ids = update_ruleset_ids(args[1])
+        if ids:
+            print(*ids, sep="\n")
+    elif mode == "ruleset-bypass":
+        print(ruleset_bypass(args[1], int(args[2])))
+    elif mode == "contents-conflict":
+        print(contents_conflict_kind(args[1]))
     elif mode == "drafts":
         print(json.dumps(draft_snapshot(*args[1:]), sort_keys=True))
     elif mode == "compare-drafts":
