@@ -1,0 +1,6 @@
+paths = Pensieve/ViewModels/SkillDeletionFlow.swift Pensieve/ViewModels/SkillLibraryViewModel+Write.swift Pensieve/Services/CLILibraryHandler+Deletion.swift PensieveTests/ServiceTests/CLILibraryHandlerTests+SyncRunning.swift Pensieve.xcodeproj/project.pbxproj docs/ARCHITECTURE.md
+risk = Pensieve/ViewModels/SkillDeletionFlow.swift Pensieve/ViewModels/SkillLibraryViewModel+Write.swift Pensieve/Services/CLILibraryHandler+Deletion.swift
+check.syncdelete = tests PensieveTests/CLILibraryHandlerTests/testBuiltDeleteDuringASyncSaysSyncRunningAndKeepsTheSkill
+check.brokenlock = tests PensieveTests/CLILibraryHandlerTests/testBuiltDeleteWithAnUnopenableSyncLockChangesNothing
+mutation.syncdelete = .slipway/mutations/syncdelete.patch
+mutation.brokenlock = .slipway/mutations/brokenlock.patch
