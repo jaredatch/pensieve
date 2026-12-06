@@ -54,7 +54,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jaredatch.Pensieve$(PENSIEVE_BUNDLE_ID_SUFFIX)
         PENSIEVE_BUNDLE_ID_SUFFIX: ""
         PRODUCT_NAME: Pensieve
-        MARKETING_VERSION: "0.15.0"
+        MARKETING_VERSION: "0.15.1"
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.10"
         MACOSX_DEPLOYMENT_TARGET: "26.0"
@@ -251,7 +251,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: pensieve-daemon
-        MARKETING_VERSION: "0.15.0"
+        MARKETING_VERSION: "0.15.1"
         SWIFT_VERSION: "5.10"
         MACOSX_DEPLOYMENT_TARGET: "26.0"
         CODE_SIGN_IDENTITY: "-"
@@ -305,7 +305,7 @@ targets:
       base:
         PRODUCT_NAME: pensieve
         PRODUCT_MODULE_NAME: PensieveCLI
-        MARKETING_VERSION: "0.15.0"
+        MARKETING_VERSION: "0.15.1"
         SWIFT_VERSION: "5.10"
         MACOSX_DEPLOYMENT_TARGET: "26.0"
         CODE_SIGN_IDENTITY: "-"
