@@ -26,7 +26,7 @@ Or download the dmg from [Releases](https://github.com/jaredatch/pensieve/releas
 
 Pensieve needs macOS 26 or later and runs on Apple silicon and Intel. Every release is signed with a Developer ID and notarized by Apple, and updates arrive through Sparkle.
 
-Pensieve isn't sandboxed, and that's on purpose. It writes symlinks and files into folders like `~/.claude` and `~/.cursor`, which the App Store sandbox doesn't allow. Because it writes to real agent folders, keep a backup of any skills you care about. If you sync more than one Mac, update them all together: a new version can move the library to a format older versions won't open.
+Pensieve isn't sandboxed, and that's on purpose. It writes symlinks and files into folders like `~/.claude` and `~/.cursor`, which the App Store sandbox doesn't allow. Because it writes to real agent folders, keep a backup of any skills you care about. If you sync more than one Mac, update them all together: a newer release can change the library format so older versions refuse it, or make changes an older Mac keeps syncing without understanding.
 
 ## Command line
 
@@ -37,7 +37,7 @@ pensieve skill list --json
 pensieve doctor --json
 ```
 
-Commands that change skills, deployments or projects support `--dry-run` (`sync` does not), and `install`, `skill update`, `skill delete` and `project remove` require confirmation before changing anything. Pass `--json` for structured output, `pensieve commands --json` to list every command and flag, `pensieve <command> --help` for options, or `pensieve completion bash|zsh|fish` for shell completions. Settings › General › Command Line also offers a `pensieve` skill that teaches agents how to use the command: click Add to Library, then deploy it to your agents as you would any other skill.
+Commands that change skills, deployments or projects support `--dry-run` (`sync` and `skill outdated` do not), and `install`, `skill update`, `skill delete` and `project remove` require confirmation before changing anything. Pass `--json` for structured output, `pensieve commands --json` to list every command and flag, `pensieve <command> --help` for options, or `pensieve completion bash|zsh|fish` for shell completions. Settings › General › Command Line also offers a `pensieve` skill that teaches agents how to use the command: click Add to Library, then deploy it to your agents as you would any other skill.
 
 ## Build from source
 
