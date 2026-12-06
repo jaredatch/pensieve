@@ -90,11 +90,85 @@ verify_cask_artifact() (
   trap 'rm -rf "$read_dir"' EXIT
   live_feed="$read_dir/appcast.xml"
   branch="$(resolve_public_branch)" || return 1
-  read_live_appcast "$branch" "$live_feed" "cask appcast read failed" "invalid cask appcast contents response" || return 1
+  read_live_appcast "$branch" "$live_feed" "cask appcast read failed" "invalid cask appcast contents response" 0 "" public || return 1
   publication="$(state_tool appcast "$live_feed" "$VERSION" "$DOWNLOAD_PREFIX")" || return 1
   read -r length signature <<< "$publication"
   [ "$length" != absent ] || { echo "release: cask requires a live appcast item for $VERSION" >&2; return 1; }
   verify_published_dmg "$DMG_PATH" "$length" "$signature" "cask artifact" "live appcast" || return 1
+)
+
+# Check everything GitHub will tell us without writing: push permission and
+# bypass eligibility for every active update ruleset on the default branch.
+verify_appcast_token_access() (
+  local branch="$1" work_dir response status
+  work_dir="$(mktemp -d "${TMPDIR:-/tmp}/pensieve-appcast-preflight.XXXXXX")" || return 1
+  trap 'rm -rf "$work_dir"' EXIT
+
+  response="$work_dir/repo.txt"
+  if ! appcast_api --include "repos/$PUBLIC_REPO" > "$response"; then
+    status="$(http_status "$response")" || status=""
+    log_response "$response" >&2 || true
+    echo "release: APPCAST_REPO_TOKEN repository access check failed (HTTP $(log_text "${status:-unknown}"))" >&2
+    return 1
+  fi
+  if ! state_tool repo-push "$response"; then
+    echo "release: APPCAST_REPO_TOKEN cannot write to $PUBLIC_REPO" >&2
+    return 1
+  fi
+
+  local rules_pages="$work_dir/branch-rules.json" page=1 next
+  printf '[]\n' > "$rules_pages" || return 1
+  while :; do
+    response="$work_dir/rules-page-$page.txt"
+    if ! appcast_api --include "repos/$PUBLIC_REPO/rules/branches/$branch?per_page=100&page=$page" > "$response"; then
+      status="$(http_status "$response")" || status=""
+      log_response "$response" >&2 || true
+      echo "release: branch rules read failed for $PUBLIC_REPO $branch on page $page (HTTP $(log_text "${status:-unknown}"))" >&2
+      return 1
+    fi
+    next="$(state_tool branch-rules-page "$response" "$page" "$PUBLIC_REPO" "$branch" "$rules_pages")" || {
+      echo "release: branch rules are unreadable for $PUBLIC_REPO $branch on page $page" >&2
+      return 1
+    }
+    [ "$next" != absent ] || break
+    page="$next"
+  done
+
+  local ruleset_ids ruleset_id bypass_result decision escaped_name
+  ruleset_ids="$(state_tool update-ruleset-ids "$rules_pages")" || {
+    echo "release: branch rules are unreadable for $PUBLIC_REPO $branch" >&2
+    return 1
+  }
+  while IFS= read -r ruleset_id; do
+    [ -n "$ruleset_id" ] || continue
+    response="$work_dir/ruleset-$ruleset_id.txt"
+    if ! appcast_api --include "repos/$PUBLIC_REPO/rulesets/$ruleset_id" > "$response"; then
+      status="$(http_status "$response")" || status=""
+      log_response "$response" >&2 || true
+      echo "release: ruleset $ruleset_id read failed for $PUBLIC_REPO $branch (HTTP $(log_text "${status:-unknown}"))" >&2
+      return 1
+    fi
+    if ! bypass_result="$(state_tool ruleset-bypass "$response" "$ruleset_id")"; then
+      echo "release: ruleset $ruleset_id is unreadable for $PUBLIC_REPO $branch" >&2
+      return 1
+    fi
+    read -r decision escaped_name <<< "$bypass_result"
+    case "$decision" in
+      allow) ;;
+      deny)
+        echo "release: ruleset $escaped_name blocks APPCAST_REPO_TOKEN updates on $PUBLIC_REPO $branch" >&2
+        return 1
+        ;;
+      deny_unnamed)
+        echo "release: ruleset $ruleset_id blocks APPCAST_REPO_TOKEN updates on $PUBLIC_REPO $branch" >&2
+        return 1
+        ;;
+      *)
+        echo "release: ruleset $ruleset_id could not be verified for $PUBLIC_REPO $branch" >&2
+        return 1
+        ;;
+    esac
+  done <<< "$ruleset_ids"
 )
 
 read_release_state() {
