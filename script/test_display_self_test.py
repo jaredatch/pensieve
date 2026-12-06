@@ -32,7 +32,8 @@ class DisplayLifecycleTests(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(self.root), PATH=str(self.root / "bin") + ":" + os.environ["PATH"],
                         DISPLAY_TEST_ROOT=str(self.root))
         for name in ("XP_TEST_LOCK_HELD", "XP_TEST_FULL_HELD", "XP_TEST_T0",
-                     "TEST_RUNNER_PENSIEVE_TEST_WINDOW_SAMPLE_DIR", "TEST_RUNNER_PENSIEVE_TEST_DIAGNOSTICS_DIR"):
+                     "TEST_RUNNER_PENSIEVE_TEST_WINDOW_SAMPLE_DIR", "TEST_RUNNER_PENSIEVE_TEST_DIAGNOSTICS_DIR",
+                     "PENSIEVE_TEST_RETRY_ALONE", "GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT"):
             self.env.pop(name, None)
         self.stub("xcodegen", "#!/bin/sh\nexit 0\n")
         self.stub("getconf", "#!/bin/sh\nexit 1\n")

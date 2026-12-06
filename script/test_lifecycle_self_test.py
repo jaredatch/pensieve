@@ -91,9 +91,10 @@ if os.environ.get('TEST_LIFECYCLE_MODE') == 'hang':
 sys.exit(0 if os.environ.get('TEST_LIFECYCLE_MODE') == 'pass' else 65)
 """)
         self.env = dict(os.environ, PATH=str(self.bin) + ":" + os.environ["PATH"], XP_TEST_LOCK_HELD="1")
-        self.env.pop("TEST_RUNNER_PENSIEVE_TEST_DIAGNOSTICS_DIR", None)
-        self.env.pop("TEST_RUNNER_PENSIEVE_TEST_TEMP_ROOT", None)
-        self.env.pop("TEST_RUNNER_LIBDISPATCH_COOPERATIVE_POOL_STRICT", None)
+        for name in ("TEST_RUNNER_PENSIEVE_TEST_DIAGNOSTICS_DIR", "TEST_RUNNER_PENSIEVE_TEST_TEMP_ROOT",
+                     "TEST_RUNNER_LIBDISPATCH_COOPERATIVE_POOL_STRICT",
+                     "PENSIEVE_TEST_RETRY_ALONE", "GITHUB_STEP_SUMMARY", "GITHUB_OUTPUT"):
+            self.env.pop(name, None)
         self.system_temp = self.root / "system-temp"
         self.system_temp.mkdir()
         self.env["TEST_LIFECYCLE_SYSTEM_TEMP"] = str(self.system_temp)
