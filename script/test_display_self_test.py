@@ -90,8 +90,14 @@ while True:
         args = [str(self.root / "script/test.sh")]
         if filtered:
             args += ["--filter", "RuntimePathGuardTests"]
+        def restore_interrupt_signals():
+            # Background runners (e.g. non-interactive shells) inherit SIGINT=SIG_IGN,
+            # which POSIX bash refuses to trap. Reset so test.sh can trap INT/TERM.
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
         process = subprocess.Popen(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   start_new_session=True)
+                                   start_new_session=True, preexec_fn=restore_interrupt_signals)
         self.groups[process] = mode
         self.addCleanup(process.stdout.close)
         self.addCleanup(lambda: process.wait(timeout=5))
