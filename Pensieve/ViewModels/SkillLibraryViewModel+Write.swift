@@ -37,12 +37,22 @@ extension SkillLibraryViewModel {
 }
 
 extension SkillLibraryViewModel {
+    enum DeletionSyncLockRefusal: Equatable {
+        case busy
+        case unavailable(String)
+    }
+
     /// Filled when the synchronous deletion flow settles, before queued save callbacks can run.
     final class DeletionPresentation {
         var notice: DeletionNotice?
         var refusedForPendingSave = false
+        var syncLockRefusal: DeletionSyncLockRefusal?
         let presentsInWindow: Bool
-        init(presentsInWindow: Bool = true) { self.presentsInWindow = presentsInWindow }
+        let syncLockPath: String?
+        init(presentsInWindow: Bool = true, syncLockPath: String? = nil) {
+            self.presentsInWindow = presentsInWindow
+            self.syncLockPath = syncLockPath
+        }
     }
     func reportDeletionError(_ message: String?, to presentation: DeletionPresentation) {
         if presentation.presentsInWindow { error = message }

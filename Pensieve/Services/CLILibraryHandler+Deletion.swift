@@ -31,12 +31,13 @@ extension CLILibraryHandler {
         if let reply = try previewOrConfirmation(data, options: options) { return reply }
         var changed = false
         let skillID = skill.id
-        let presentation = SkillLibraryViewModel.DeletionPresentation(presentsInWindow: false)
+        let presentation = SkillLibraryViewModel.DeletionPresentation(
+            presentsInWindow: false, syncLockPath: library.manifestSaves?.lockPath ?? runtime.syncLockPath)
         let completed = SkillDeletionFlow.delete(skill: skill, library: library, platformVM: platform,
             projects: projects, context: context, reportChanges: { changed = $0 }, presentation: presentation)
-        if presentation.refusedForPendingSave {
-            return try pendingSaveDeletionRefusal(slug: slug, library: library,
-                presentation: presentation, preview: preview, plan: data)
+        if let reply = try earlyDeletionRefusal(slug: slug, library: library,
+            presentation: presentation, preview: preview, plan: data) {
+            return reply
         }
         if completed { runtime.upstreamHistory.remove(skillID: skillID) }
         await library.manifestSaves?.waitUntilIdle()
@@ -54,6 +55,38 @@ extension CLILibraryHandler {
         }
         fields["warnings"] = .array(presentation.notice.map { [.string($0.message)] } ?? [])
         return success(.object(fields), changed: true)
+    }
+
+    private func earlyDeletionRefusal(
+        slug: String, library: SkillLibraryViewModel, presentation: SkillLibraryViewModel.DeletionPresentation,
+        preview: SkillCleanupResult, plan: CLIValue
+    ) throws -> CLIReply? {
+        if presentation.refusedForPendingSave {
+            return try pendingSaveDeletionRefusal(slug: slug, library: library,
+                presentation: presentation, preview: preview, plan: plan)
+        }
+        if let lockRefusal = presentation.syncLockRefusal {
+            return try syncLockDeletionRefusal(lockRefusal, slug: slug, preview: preview, plan: plan)
+        }
+        return nil
+    }
+
+    private func syncLockDeletionRefusal(
+        _ refusal: SkillLibraryViewModel.DeletionSyncLockRefusal,
+        slug: String, preview: SkillCleanupResult, plan: CLIValue
+    ) throws -> CLIReply {
+        var envelope: CLIEnvelope
+        switch refusal {
+        case .busy:
+            envelope = CLIReply.failure("sync_running", "Sync is running. Try again when it finishes.",
+                hint: "Wait for sync to finish, then retry.", exit: 1, retryable: true).envelope
+        case .unavailable(let message):
+            envelope = CLIReply.failure("deletion_refused", message,
+                hint: "Check Pensieve's sync lock before retrying.", exit: 1, retryable: false).envelope
+        }
+        envelope.changed = false
+        envelope.data = try deletionFailureData(slug: slug, preview: preview, plan: plan)
+        return CLIReply(envelope: envelope, exitCode: 1)
     }
 
     private func pendingSaveDeletionRefusal(

@@ -14,6 +14,7 @@ enum SkillDeletionFlow {
     ) -> Bool {
         defer { if presentation.presentsInWindow { library.deletionNotice = presentation.notice } }
         guard canDelete(skill, library: library, presentation: presentation) else { return false }
+        guard checkSyncLock(presentation: presentation) else { return false }
 
         let cleanupResult = platformVM.removeAllDeploys(skill: skill, projects: projects, localProjectEvidence: {
             try platformVM.localSkillProjectDeployEvidence(skill: skill, projects: projects, context: context)
@@ -100,6 +101,24 @@ enum SkillDeletionFlow {
             return false
         }
         return true
+    }
+
+    private static func checkSyncLock(presentation: SkillLibraryViewModel.DeletionPresentation) -> Bool {
+        guard let lockPath = presentation.syncLockPath else { return true }
+        do {
+            guard let lock = try SyncLock.tryAcquireReportingErrors(at: lockPath) else {
+                presentation.syncLockRefusal = .busy
+                presentation.notice = .failed("Sync is running. Try again when it finishes.")
+                return false
+            }
+            lock.release()
+            return true
+        } catch {
+            let message = "Couldn't open the sync lock: " + error.localizedDescription
+            presentation.syncLockRefusal = .unavailable(message)
+            presentation.notice = .failed(message)
+            return false
+        }
     }
 
     private static func prepareRetirement(_ skill: Skill, library: SkillLibraryViewModel,
