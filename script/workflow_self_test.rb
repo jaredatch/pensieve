@@ -131,6 +131,16 @@ class WorkflowTests < Minitest::Test
   SH
   CASK_ENV = { 'GH_TOKEN' => '${{ github.token }}',
                'TAP_GH_TOKEN' => '${{ secrets.RELEASE_REPO_TOKEN }}' }.freeze
+  SIGNER_ENV = {
+    'DEVELOPER_ID_P12' => '${{ secrets.DEVELOPER_ID_P12 }}',
+    'DEVELOPER_ID_P12_PASSWORD' => '${{ secrets.DEVELOPER_ID_P12_PASSWORD }}',
+    'NOTARY_API_KEY_P8' => '${{ secrets.NOTARY_API_KEY_P8 }}',
+    'NOTARY_ISSUER_ID' => '${{ secrets.NOTARY_ISSUER_ID }}',
+    'NOTARY_KEY_ID' => '${{ secrets.NOTARY_KEY_ID }}',
+    'SPARKLE_PRIVATE_KEY' => '${{ secrets.SPARKLE_PRIVATE_KEY }}',
+    'APPCAST_REPO_TOKEN' => '${{ secrets.APPCAST_REPO_TOKEN }}',
+    'GH_TOKEN' => '${{ github.token }}'
+  }.freeze
 
   def setup
     @paths = Dir[File.join(ROOT, '.github/workflows/*.{yml,yaml}')].sort
@@ -173,7 +183,7 @@ class WorkflowTests < Minitest::Test
       assert_empty secret_references(outside_release), name
     end
     expected = {
-      'release' => %w[DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD NOTARY_API_KEY_P8
+      'release' => %w[APPCAST_REPO_TOKEN DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD NOTARY_API_KEY_P8
                       NOTARY_ISSUER_ID NOTARY_KEY_ID SPARKLE_PRIVATE_KEY],
       'cask' => %w[RELEASE_REPO_TOKEN]
     }
@@ -236,7 +246,7 @@ class WorkflowTests < Minitest::Test
 
   def assert_approved_secret_bindings(workflows)
     allowed = {
-      'release' => { 'Sign, notarize, and publish' => %w[DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD
+      'release' => { 'Sign, notarize, and publish' => %w[APPCAST_REPO_TOKEN DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD
         NOTARY_API_KEY_P8 NOTARY_ISSUER_ID NOTARY_KEY_ID SPARKLE_PRIVATE_KEY] },
       'cask' => { 'Publish Homebrew cask' => %w[RELEASE_REPO_TOKEN] }
     }
@@ -295,6 +305,74 @@ class WorkflowTests < Minitest::Test
   def test_tap_token_and_checkout_scope
     assert_tap_token_scope(@workflows)
     assert_checkout_credentials(@workflows)
+  end
+
+  def assert_appcast_token_scope(workflows)
+    release = workflows.fetch('release.yml').fetch('jobs').fetch('release')
+    steps = release.fetch('steps')
+    holders = steps.select { |step| strings(step).any? { |value| value.match?(/APPCAST_REPO_TOKEN/i) } }
+    assert_equal ['Sign, notarize, and publish'], holders.map { |step| step.fetch('name') }
+    signer = holders.first
+    assert_equal SIGNER_ENV, signer.fetch('env')
+
+    workflows.each do |name, workflow|
+      outside = Marshal.load(Marshal.dump(workflow))
+      if name == 'release.yml'
+        outside.fetch('jobs').fetch('release').fetch('steps').reject! { |step| step['name'] == 'Sign, notarize, and publish' }
+      end
+      assert_empty strings(outside).grep(/APPCAST_REPO_TOKEN/i), name + ': appcast token outside signer step'
+    end
+
+    commands = signer.fetch('run').gsub(/\\\n\s*/, ' ').lines.map(&:strip).reject { |line| line.empty? || line.start_with?('#') }
+    tag_index = commands.index('./script/release.sh --check-tag "$GITHUB_REF_NAME"')
+    refute_nil tag_index, 'signer must run the shared tag check'
+    prologue = commands[0...tag_index]
+    assert_equal [
+      'set -euo pipefail',
+      'appcast_repo_token="${APPCAST_REPO_TOKEN:-}"',
+      'export -n appcast_repo_token',
+      'unset APPCAST_REPO_TOKEN'
+    ], prologue, 'APPCAST_REPO_TOKEN must be unexported by shell builtins before the first child'
+
+    publish_commands = commands.select { |command| command.include?('--publish') }
+    assert_equal 1, publish_commands.length, 'signer must invoke release.sh --publish once'
+    publish_cmd = publish_commands.first
+    publish_index = commands.index(publish_cmd)
+    assert_operator publish_index, :>, tag_index
+    assert_match(/\A(?:[A-Za-z_][A-Za-z0-9_]*="[^"]*"\s+)*APPCAST_REPO_TOKEN="\$appcast_repo_token"\s+(?:[A-Za-z_][A-Za-z0-9_]*="[^"]*"\s+)*\.\/script\/release\.sh\b.*--publish\z/,
+                 publish_cmd, 'APPCAST_REPO_TOKEN must be passed only as a prefix on the --publish invocation')
+    commands[(tag_index + 1)...publish_index].each do |command|
+      refute_match(/APPCAST_REPO_TOKEN|appcast_repo_token/i, command,
+                   'token must not be referenced between prologue and --publish')
+    end
+    commands[(publish_index + 1)..-1].each do |command|
+      refute_match(/APPCAST_REPO_TOKEN|appcast_repo_token/i, command,
+                   'token must not be referenced after --publish')
+    end
+  end
+
+  def test_appcast_token_scope_and_signer_env_are_pinned
+    assert_appcast_token_scope(@workflows)
+    wrong_bindings = [
+      { 'GH_TOKEN' => '${{ secrets.APPCAST_REPO_TOKEN }}' },
+      { 'APPCAST_REPO_TOKEN' => '${{ github.token }}' },
+      { 'GH_TOKEN' => nil },
+      { 'APPCAST_REPO_TOKEN' => nil },
+      { 'EXTRA' => 'value' }
+    ]
+    wrong_bindings.each do |bindings|
+      fixture = Marshal.load(Marshal.dump(@workflows))
+      signer = fixture.fetch('release.yml').fetch('jobs').fetch('release').fetch('steps').find { |s| s['name'] == 'Sign, notarize, and publish' }
+      env = signer.fetch('env')
+      bindings.each { |key, value| value.nil? ? env.delete(key) : env[key] = value }
+      assert_raises(Minitest::Assertion, bindings.inspect) { assert_appcast_token_scope(fixture) }
+    end
+    ['unset APPCAST_REPO_TOKEN', 'export -n appcast_repo_token', 'APPCAST_REPO_TOKEN="$appcast_repo_token" \\'].each do |line|
+      fixture = Marshal.load(Marshal.dump(@workflows))
+      signer = fixture.fetch('release.yml').fetch('jobs').fetch('release').fetch('steps').find { |s| s['name'] == 'Sign, notarize, and publish' }
+      signer['run'] = signer.fetch('run').sub(line, '')
+      assert_raises(Minitest::Assertion, line) { assert_appcast_token_scope(fixture) }
+    end
   end
 
   def assert_cask_job_shape(workflows)
@@ -397,7 +475,15 @@ class WorkflowTests < Minitest::Test
 
   def test_both_jobs_use_the_shared_tag_guard
     signer = @release.fetch('steps').find { |step| step['name'] == 'Sign, notarize, and publish' }
-    assert_equal './script/release.sh --check-tag "$GITHUB_REF_NAME"', signer.fetch('run').lines.reject { |line| line.strip.empty? }[1].strip, 'tag check must precede secret setup'
+    lines = signer.fetch('run').lines.map(&:strip).reject { |line| line.empty? || line.start_with?('#') }
+    tag_index = lines.index('./script/release.sh --check-tag "$GITHUB_REF_NAME"')
+    refute_nil tag_index, 'tag check must be present in the signer step'
+    lines[0...tag_index].each do |line|
+      assert_match(/\A(?:set\b|unset\b|export\s+-n\b|[a-z_][a-z0-9_]*=)/, line,
+                   'only shell builtins may precede the tag check: ' + line)
+    end
+    first_secret_or_child = lines.index { |line| line.match?(/RUNNER_TEMP|uuidgen|base64|security|chmod/) }
+    assert_operator tag_index, :<, first_secret_or_child, 'tag check must precede secret files, keychain, and other children'
     [signer, @cask.fetch('steps').last].each do |step|
       assert_match(/\.\/script\/release\.sh[^\n]*(?:\\\n\s*)?--expect-tag "\$GITHUB_REF_NAME"/, step.fetch('run'))
       refute_includes step.fetch('run'), 'expected_tag='

@@ -68,9 +68,13 @@ jobs:
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          APPCAST_REPO_TOKEN: ${{ secrets.APPCAST_REPO_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          appcast_repo_token="${APPCAST_REPO_TOKEN:-}"
+          export -n appcast_repo_token
+          unset APPCAST_REPO_TOKEN
           ./script/release.sh --check-tag "$GITHUB_REF_NAME"
 
           printf '::add-mask::%s\n' "$DEVELOPER_ID_P12_PASSWORD"
@@ -109,6 +113,7 @@ jobs:
             exit 1
           fi
 
+          APPCAST_REPO_TOKEN="$appcast_repo_token" \
           SPARKLE_PRIVATE_KEY_FILE="$sparkle_key_path" \
             ./script/release.sh \
               --expect-tag "$GITHUB_REF_NAME" \
