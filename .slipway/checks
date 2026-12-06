@@ -1,0 +1,11 @@
+paths = VERSION project.yml Pensieve.xcodeproj/project.pbxproj CHANGELOG.md
+risk = VERSION project.yml Pensieve.xcodeproj/project.pbxproj CHANGELOG.md
+behavior = none
+check.tag = run bash -c 'printf "0.15.1\n" | cmp -s - VERSION && ./script/release.sh --check-tag v0.15.1'
+check.versions = run bash -c 'grep -c "^ *MARKETING_VERSION: \"0\.15\.1\"$" project.yml | grep -qx 3 && grep -c "MARKETING_VERSION:" project.yml | grep -qx 3 || exit 1; set -- "$(shasum -a 256 Pensieve.xcodeproj/project.pbxproj)"; ./script/generate.sh >/dev/null 2>&1 || exit 1; printf "%s\n" "$1" | shasum -a 256 -c - >/dev/null 2>&1 || exit 1; for t in Pensieve PensieveDaemon PensieveCLI; do for c in Debug Release; do xcodebuild -project Pensieve.xcodeproj -target $t -configuration $c -showBuildSettings 2>/dev/null | grep -qx " *MARKETING_VERSION . 0\.15\.1" || exit 1; done; done'
+check.changelog = run bash -c 'awk "/^\43\43 \[/" CHANGELOG.md | shasum -a 256 | grep -q ^0dd7b1982204f7d34a9975e3ebab1271deb4cd6acd3e42e2cda18f7cd4a3f675 && awk "/^\43\43 \[Unreleased\]$/ { u++; next } /^\43\43 \[/ { o++ } u && !o && NF { b++ } END { exit b ? 1 : 0 }" CHANGELOG.md && awk "/^\43\43 \[0\.15\.0\] - 2026-12-05$/,0" CHANGELOG.md | shasum -a 256 | grep -q ^ff5ecba093778977cd65b405563219cda1451b26259a188b3bf9e4f3c1ed48de'
+check.notes = run bash -c './script/release.sh --notes-for 0.15.1 | awk "NR < 2 && /\[[^]]+\]\(https:\/\/github\.com\/jaredatch\/pensieve\/releases\/tag\/v0\.15\.0\)/ && /Scenarios/ && !/\140/ && !/^\43/ && !/^-/ { l++ } /^\43\43\43 Fixed$/ { if (!a) f++; next } /^\43\43\43 / { a++; next } /worked|succeeded/ { x++ } f && !a && /^- / && /pensieve skill delete/ && /[Ss]ync is running/ && /again|retry/ { k++ } END { exit !(l && k && !x) }"'
+mutation.tag = .slipway/mutations/tag.patch
+mutation.versions = .slipway/mutations/versions.patch
+mutation.changelog = .slipway/mutations/changelog.patch
+mutation.notes = .slipway/mutations/notes.patch
