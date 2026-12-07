@@ -5,6 +5,14 @@
         <description>Pensieve updates</description>
         <language>en</language>
         <item>
+            <title>0.15.1</title>
+            <pubDate>Mon, 07 Dec 2026 19:11:38 +0000</pubDate>
+            <sparkle:version>2103</sparkle:version>
+            <sparkle:shortVersionString>0.15.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/jaredatch/pensieve/releases/download/v0.15.1/Pensieve-0.15.1.dmg" length="17157819" type="application/octet-stream" sparkle:edSignature="eTzP4PNtDZDelJ+E/cRTMzc9MtKRkt7/4kJ9bZO4YTILySjNmmuIgzQsZCV/zAvoqKbapc/bf+Kqx3AOV3moDw=="/>
+        </item>
+        <item>
             <title>0.14.0</title>
             <pubDate>Wed, 30 Sep 2026 19:08:24 +0000</pubDate>
             <sparkle:version>1334</sparkle:version>
