@@ -1,0 +1,2 @@
+paths = PensieveTests/ServiceTests/CursorOwnershipTests+OccupantSweep.swift PensieveTests/ServiceTests/CursorOwnershipTests+Prefreeze.swift PensieveTests/ServiceTests/CursorOwnershipTests+Routes.swift
+behavior = none
