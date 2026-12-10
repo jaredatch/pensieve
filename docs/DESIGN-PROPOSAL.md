@@ -83,7 +83,7 @@ A developer opens Pensieve for the first time. They see a clean sidebar with the
 
 Follow Mimestream's approach: **zero custom hex values in UI chrome.** Use Apple's semantic colors for text (the frames' 85/50/25 % are exactly `.primary/.secondary/.tertiary`); the frames' fills (3 % and 6 % black) and text tints (60 %, 35 %) are named tokens in `DesignTokens.swift`, never a hex in a view. They automatically adapt to light/dark mode, accent color preferences, vibrancy, and accessibility settings.
 
-One exception: the brand tiles on the Deployments tab (`PlatformMarkTile`) carry the brands' own colors — Claude Code's terracotta, OpenClaw's red, black and white for Codex, Cursor, and Grok — with a black or white ink, an 8 % black hairline, and a 5 pt radius, because a brand mark reads wrong in any other color; every other color in chrome stays semantic.
+One exception: the brand tiles on the Deployments tab (`PlatformMarkTile`) carry the brands' own colors — Claude Code's terracotta, OpenClaw's red, black and white for Codex, Cursor, Grok, and Antigravity — with a black or white ink, an 8 % black hairline, and a 5 pt radius, because a brand mark reads wrong in any other color; every other color in chrome stays semantic.
 
 ### Text Hierarchy
 
@@ -361,7 +361,7 @@ Deployments uses a `VStack` of full-width Settings-style group boxes built from 
 
 A whole-Mac deploy turns that agent's switch on and disabled under that Mac's projects (`On for every project on this Mac` for local projects, or `On for every project on <Mac>` for remote projects); turning off the Mac's switch reveals each project's own state again. On another Mac, a published deploy with no standing intent also reads on and disabled with `Turned on from <Mac>`. A collapsed project row shows the marks for its active agents, or `Not deployed` when none are active.
 
-Brand tiles are 20 × 20 pt with a 5 pt radius, the mark at 12 pt, and an 8 % inside hairline. Brand-tile colors are the single exception to semantic-only chrome. They identify the agents: Claude Code terracotta, OpenClaw red, Codex white, Cursor and Grok black, and Hermes on system gray.
+Brand tiles are 20 × 20 pt with a 5 pt radius, the mark at 12 pt, and an 8 % inside hairline. Brand-tile colors are the single exception to semantic-only chrome. They identify the agents: Claude Code terracotta, OpenClaw red, Codex white, Cursor, Grok, and Antigravity black, and Hermes on system gray.
 
 ### 6. Empty States
 

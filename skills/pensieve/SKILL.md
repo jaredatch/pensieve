@@ -1,7 +1,7 @@
 ---
-pensieve-bundled: 2cb88dc1d34fccb4da3eaa8861bda3ab0f2afb6e6f8108a47fc4c48388f711f3
+pensieve-bundled: e8b21db05cf49ab0633928625f3dbea3b36c79516b5df353ff404d2f19169485
 name: pensieve
-description: Use Pensieve when deploying, installing, updating or removing skills for Claude Code, Grok, Cursor, Codex, OpenClaw or Hermes, in projects or on another Mac.
+description: Use Pensieve when deploying, installing, updating or removing skills for Claude Code, Grok, Cursor, Codex, OpenClaw, Hermes or Antigravity, in projects or on another Mac.
 ---
 
 # Pensieve
