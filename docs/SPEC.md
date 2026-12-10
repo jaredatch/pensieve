@@ -12,7 +12,7 @@ A **skill** is a markdown file containing instructions for an AI coding tool —
 
 ### Target user
 
-Developers who use multiple AI coding tools (Claude Code, Grok, Codex, Cursor, OpenClaw, Hermes, and more), often more than one at once and increasingly across more than one machine, and want consistent skills everywhere without manually managing files in different formats and locations.
+Developers who use multiple AI coding tools (Claude Code, Grok, Codex, Cursor, OpenClaw, Hermes, Antigravity, and more), often more than one at once and increasingly across more than one machine, and want consistent skills everywhere without manually managing files in different formats and locations.
 
 ---
 
@@ -86,7 +86,7 @@ Always use strict mode. Prefer `const` over `let`.
 
 ## Platform Adapters
 
-Claude Code, Grok, Cursor, Codex, OpenClaw, and Hermes ship today. Grok (`~/.grok/skills/{name}/`, project-level `{project}/.grok/skills/{name}/`), OpenClaw (`~/.openclaw/skills/{name}/`, user-wide only), and Hermes (`~/.hermes/skills/pensieve/{name}/`, user-wide only, nested under the default category) are whole-directory symlinks exactly like Claude Code's. A generic custom-agent adapter for any other tool that reads the standard `SKILL.md` directory format is deferred.
+Claude Code, Grok, Cursor, Codex, OpenClaw, Hermes, and Antigravity ship today. Grok (`~/.grok/skills/{name}/`, project-level `{project}/.grok/skills/{name}/`), OpenClaw (`~/.openclaw/skills/{name}/`, user-wide only), Hermes (`~/.hermes/skills/pensieve/{name}/`, user-wide only, nested under the default category), and Antigravity (`~/.gemini/config/skills/{name}/`, user-wide only) are whole-directory symlinks exactly like Claude Code's. A generic custom-agent adapter for any other tool that reads the standard `SKILL.md` directory format is deferred.
 
 ### Claude Code
 
@@ -175,9 +175,10 @@ On first launch (when no skills exist in SwiftData and the store's manifest is r
 | Grok | `~/.grok/skills/*/SKILL.md` |
 | Cursor | `~/.cursor/rules/*.mdc` |
 | Codex | `~/.codex/skills/*/SKILL.md` |
+| Antigravity | `~/.gemini/config/skills/*/SKILL.md` |
 
 Anything whose path lands in or passes through `~/.pensieve/` — a deploy symlink, a `SKILL.md` that is itself a link, a link along the way — is excluded (already managed by Pensieve; the check is by the file system's identity, so a differently cased spelling is the same directory).
-When a skills directory's children are enumerated (Claude Code, Grok, Codex, and a chosen folder of
+When a skills directory's children are enumerated (Claude Code, Grok, Codex, Antigravity, and a chosen folder of
 skills), dot-entries are skipped — Codex keeps `.system` beside its skills; a folder you choose
 explicitly may itself be a dot-folder, and Cursor's `.mdc` scan filters by extension only. Import from
 Folder… (⌘⇧I, in the + menu) scans one chosen folder: either the folder is a skill, or its immediate
@@ -263,7 +264,7 @@ The card also checks known agent limits without a setting. Each check applies on
 | Claude Code | Body estimate is over 5,000 tokens; compaction keeps only the first 5,000 | Yellow |
 | Cursor | `alwaysApply` is true and the body estimate is over 500 tokens; the rule loads into every chat | Yellow |
 
-A missing `when_to_use` counts as empty. Grok, OpenClaw and Hermes have no known-limit checks. The table in code records each source and its checked date.
+A missing `when_to_use` counts as empty. Grok, OpenClaw, Hermes and Antigravity have no known-limit checks. The table in code records each source and its checked date.
 
 The detail line shows one warning, in this order: Codex skips it, over the budget, Claude Code cuts the description, past the compaction cutoff, large always-on Cursor rule, near the budget. A budget warning suppresses the compaction line. The triangle follows the shown warning's severity, and the value stays the token count. A tooltip lists every applicable warning in that order, including compaction and the budget. With no warning, the card has no tooltip. VoiceOver reads the shown line.
 
@@ -278,7 +279,7 @@ The detail line shows one warning, in this order: Codex skips it, over the budge
 
 Project assignment is app state (SwiftData), not file state. The canonical SKILL.md doesn't know which projects it's assigned to. This is intentional — project paths differ across machines.
 
-**Project targeting.** A user registers project directories from the Projects list in the middle column; the Deployments tab has a section per scope — This Mac, then each registered project — and the bulk sheet a target picker: This Mac or any registered project. **Claude Code, Grok, Codex, and Cursor support project-scoped deploy** (they have a project-level skill path); OpenClaw and Hermes are user-wide-only and are filtered out of the agent list while a project is the target. Each registered project also gets a stable cross-machine identity, either a normalized git remote or a committed `.pensieve-project` UUID marker when there is no remote, so the same project is recognized across machines even though its absolute path differs. Selecting a project in the Projects list opens its detail in the third column: path, identity status, category membership, and a snapshot of the skills that reach it — both deployed and assigned-but-not-yet-deployed.
+**Project targeting.** A user registers project directories from the Projects list in the middle column; the Deployments tab has a section per scope — This Mac, then each registered project — and the bulk sheet a target picker: This Mac or any registered project. **Claude Code, Grok, Codex, and Cursor support project-scoped deploy** (they have a project-level skill path); OpenClaw, Hermes, and Antigravity are user-wide-only and are filtered out of the agent list while a project is the target. Each registered project also gets a stable cross-machine identity, either a normalized git remote or a committed `.pensieve-project` UUID marker when there is no remote, so the same project is recognized across machines even though its absolute path differs. Selecting a project in the Projects list opens its detail in the third column: path, identity status, category membership, and a snapshot of the skills that reach it — both deployed and assigned-but-not-yet-deployed.
 
 A project folder is present when its saved path resolves to an existing directory, including through a link. The saved path must be absolute; a relative path is treated as missing. A missing path, a file, or a link to a missing target or a file is treated as missing. Project deploys create their agent folders only inside that directory. They never create the project folder or its ancestors, even if it disappears before the final write. User-wide deploys still create missing agent folders.
 
@@ -403,7 +404,7 @@ those commands require `--yes`. Without it they change nothing and exit 5 with
 With `--yes`, `--confirm-plan <token>` applies only that plan.
 
 `doctor` checks the reachable app and its identity, socket, command entries on PATH,
-git availability and the six agents’ folders. It reports each check with a hint,
+git availability and the seven agents’ folders. It reports each check with a hint,
 returns JSON with `--json`, and exits 1 if a check fails. It does not launch the app.
 
 Library reads query the running app through its per-user, bundle-specific socket.
@@ -415,7 +416,7 @@ readers and work without the app; absent or unreadable state exits 2.
 
 `--json` prints one schema-1 envelope on stdout, with `ok`, success `data` and
 `changed`, or `error.code`, `error.message`, `error.hint` and `error.retryable`.
-Agent IDs are `claude`, `grok`, `cursor`, `codex`, `openclaw` and `hermes`.
+Agent IDs are `claude`, `grok`, `cursor`, `codex`, `openclaw`, `hermes` and `antigravity` (with alias `agy`).
 `commands --json` and `<command> --help --json` describe accepted input.
 Usage errors exit 64; a missing skill, agent, project or machine exits 4; a choice that
 needs a person (a confirmation, a slug collision, an ambiguous name, an unsaved draft

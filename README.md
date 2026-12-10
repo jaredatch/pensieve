@@ -7,7 +7,7 @@ Every agent reads skills from its own folder (`~/.claude/skills/`, `~/.codex/ski
 ## What it does
 
 - Shows every skill in one library, with its description, tags, token cost, agent-limit warnings and where it's deployed. Edit the full `SKILL.md` file in a markdown editor, rename a skill to update its folder and deployments, and roll back saved versions of skills you wrote from History.
-- Deploys a skill to Claude Code, Codex, Cursor, Grok, OpenClaw or Hermes with a switch in its Deployments tab, for the whole Mac or for one project. OpenClaw and Hermes deploy for the whole Mac only. Agents that read standard markdown get a symlink, so there's no copy to go stale. Cursor gets a compiled `.mdc` file.
+- Deploys a skill to Claude Code, Codex, Cursor, Grok, OpenClaw, Hermes or Antigravity with a switch in its Deployments tab, for the whole Mac or for one project. OpenClaw, Hermes and Antigravity deploy for the whole Mac only. Agents that read standard markdown get a symlink, so there's no copy to go stale. Cursor gets a compiled `.mdc` file.
 - Installs skills from GitHub. Paste a repository, a folder or a `SKILL.md` link, and Pensieve remembers where each skill came from. When the original changes, Pensieve can tell you, and you can read the diff before you update.
 - Syncs your library across Macs through a private git remote. It runs from the menu bar, you can turn a skill on for another Mac from this one, and when two Macs edit the same skill you pick between the versions side by side.
 - Keeps your skills as plain files in `~/.pensieve/skills/`. Delete the app and they're still there, readable as markdown.

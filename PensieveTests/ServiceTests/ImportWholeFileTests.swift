@@ -33,6 +33,7 @@ final class ImportWholeFileTests: XCTestCase {
             grokSkillsDir: root + "/grok",
             cursorRulesDir: root + "/cursor",
             codexSkillsDir: root + "/codex",
+            antigravitySkillsDir: root + "/antigravity",
             storeRoot: root + "/store"
         )
     }

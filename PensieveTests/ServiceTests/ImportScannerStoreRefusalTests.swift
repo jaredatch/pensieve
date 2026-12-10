@@ -28,6 +28,7 @@ final class ImportScannerStoreRefusalTests: XCTestCase {
             grokSkillsDir: grokSkillsDir,
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: codexSkillsDir ?? tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: tempDir + "/.pensieve"
         )
     }
@@ -66,6 +67,7 @@ final class ImportScannerStoreRefusalTests: XCTestCase {
             grokSkillsDir: tempDir + "/missing-grok-skills",
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: store
         )
         try fileService.createSymlink(at: tempDir + "/alias", pointingTo: store + "/skills")
@@ -108,6 +110,7 @@ final class ImportScannerStoreRefusalTests: XCTestCase {
             grokSkillsDir: tempDir + "/missing-grok-skills",
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: store
         )
 
@@ -177,6 +180,7 @@ final class ImportScannerStoreRefusalTests: XCTestCase {
             grokSkillsDir: tempDir + "/missing-grok-skills",
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: store
         )
         // Only meaningful where the spellings meet the same directory; on a case-sensitive volume

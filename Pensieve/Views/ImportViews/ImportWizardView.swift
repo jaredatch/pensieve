@@ -50,8 +50,8 @@ struct ImportWizardView: View {
     // MARK: - Welcome
 
     private var welcomeMessage: String {
-        // Match the four sources ImportScanner reads, in its scan order.
-        let scanned: [PlatformTarget] = [.claudeCode, .grok, .cursor, .codex]
+        // Match the five sources ImportScanner reads, in its scan order.
+        let scanned: [PlatformTarget] = [.claudeCode, .grok, .cursor, .codex, .antigravity]
         let names = scanned.filter { detectedPlatforms.contains($0) }.map(\.displayName)
         guard !names.isEmpty else { return "Let's find your existing AI skills." }
         return "Let's find your existing AI skills across \(names.formatted(.list(type: .and)))."

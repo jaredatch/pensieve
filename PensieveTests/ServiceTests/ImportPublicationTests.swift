@@ -32,7 +32,7 @@ final class ImportPublicationTests: XCTestCase {
         let service = service ?? files
         let scanner = ImportScanner(fileService: files, claudeSkillsDir: root + "/sources",
             grokSkillsDir: root + "/grok", cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex",
-            storeRoot: storeRoot)
+            antigravitySkillsDir: root + "/antigravity", storeRoot: storeRoot)
         let model = ImportViewModel(scanner: scanner,
             skillStore: SkillStore(fileService: service, baseDir: skills, storeRoot: storeRoot), lockPath: lockPath,
             manifestRoot: manifestRoot ?? storeRoot)

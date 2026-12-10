@@ -59,7 +59,9 @@ extension AppRuntimePaths {
             claudeSkillsDir: deployPaths.userSkillsRoot(for: .claudeCode) ?? appSupportDir + "/claude-skills",
             grokSkillsDir: deployPaths.userSkillsRoot(for: .grok) ?? appSupportDir + "/grok-skills",
             cursorRulesDir: deployPaths.cursorUserRulesDirectory,
-            codexSkillsDir: deployPaths.userSkillsRoot(for: .codex) ?? appSupportDir + "/codex-skills", storeRoot: storeRoot)
+            codexSkillsDir: deployPaths.userSkillsRoot(for: .codex) ?? appSupportDir + "/codex-skills",
+            antigravitySkillsDir: deployPaths.userSkillsRoot(for: .antigravity) ?? appSupportDir + "/antigravity-skills",
+            storeRoot: storeRoot)
     }
 
     func makeImportViewModel(notifier: @escaping SyncStateNotifying,

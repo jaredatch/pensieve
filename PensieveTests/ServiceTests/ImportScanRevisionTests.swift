@@ -319,7 +319,8 @@ extension ImportScanRevisionTests {
 
     private func scanner(_ files: FileServiceProtocol, root: String) -> ImportScanner {
         ImportScanner(fileService: files, claudeSkillsDir: root + "/claude", grokSkillsDir: root + "/grok",
-                      cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex", storeRoot: root + "/store")
+                      cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex",
+                      antigravitySkillsDir: root + "/antigravity", storeRoot: root + "/store")
     }
 }
 

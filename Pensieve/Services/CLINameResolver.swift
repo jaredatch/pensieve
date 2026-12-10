@@ -30,7 +30,7 @@ struct CLINameResolver {
 
     func agent(_ name: String) throws -> PlatformTarget {
         let aliases: [String: PlatformTarget] = ["claude-code": .claudeCode, "grok-cli": .grok,
-            "xai": .grok, "hermes-agent": .hermes]
+            "xai": .grok, "hermes-agent": .hermes, "agy": .antigravity]
         if let agent = aliases[name.lowercased()] ?? PlatformTarget.allCases.first(where: { $0.cliID == name.lowercased() }) {
             return agent
         }

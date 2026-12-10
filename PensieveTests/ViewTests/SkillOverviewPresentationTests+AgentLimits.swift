@@ -92,7 +92,7 @@ extension SkillOverviewPresentationTests {
             XCTAssertNil(agentContext(snapshot).warningSeverity, platform.displayName)
             XCTAssertNil(agentContext(snapshot).tooltip, platform.displayName)
         }
-        for platform in [PlatformTarget.grok, .openClaw, .hermes] {
+        for platform in [PlatformTarget.grok, .openClaw, .hermes, .antigravity] {
             snapshot.macStatus = [platform: true]
             snapshot.projectStatus = [:]
             XCTAssertNil(agentContext(snapshot).tooltip, platform.displayName)

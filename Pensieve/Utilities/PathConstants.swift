@@ -104,6 +104,10 @@ enum PathConstants {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return agentSkillsDirectory(.hermes, home: home)
     }()
+    static let antigravityUserSkillsDir: String = {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return agentSkillsDirectory(.antigravity, home: home)
+    }()
     /// Default Hermes category for realized skills. Hermes nests skills under skills/{category}/{name}.
     static let hermesDefaultCategory = "pensieve"
     static let cursorUserRulesDir: String = {
@@ -118,6 +122,7 @@ enum PathConstants {
         case .codex: return home + "/.codex/skills"
         case .openClaw: return home + "/.openclaw/skills"
         case .hermes: return home + "/.hermes/skills"
+        case .antigravity: return home + "/.gemini/config/skills"
         case .cursor: return home + "/.cursor/rules"
         }
     }

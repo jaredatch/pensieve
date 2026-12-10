@@ -16,7 +16,7 @@ final class PensieveSkillTests: XCTestCase {
         XCTAssertEqual(parsed.name, "pensieve")
         let description = try XCTUnwrap(parsed.description)
         for trigger in ["deploying", "installing", "updating", "removing", "skills", "Claude Code", "Grok", "Cursor",
-                        "Codex", "OpenClaw", "Hermes", "projects", "another Mac"] {
+                        "Codex", "OpenClaw", "Hermes", "Antigravity", "projects", "another Mac"] {
             XCTAssertTrue(description.contains(trigger), "Missing discovery trigger: \(trigger)")
         }
 

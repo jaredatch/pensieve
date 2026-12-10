@@ -16,7 +16,7 @@ One mental model covers everything:
 
 Everything else derives from that store:
 
-- **Agents get symlinks.** Deploying a skill to Claude Code, Grok, Codex, OpenClaw, or Hermes creates a symlink from that agent's directory into the canonical store. Edit the skill once and every agent sees the change instantly, because they're all reading the same file. Cursor is the one exception: it gets a compiled `.mdc` file, since that's the format it wants.
+- **Agents get symlinks.** Deploying a skill to Claude Code, Grok, Codex, OpenClaw, Hermes, or Antigravity creates a symlink from that agent's directory into the canonical store. Edit the skill once and every agent sees the change instantly, because they're all reading the same file. Cursor is the one exception: it gets a compiled `.mdc` file, since that's the format it wants.
 - **Machines sync the store, not the agent directories.** Cross-machine sync pushes `~/.pensieve/` through a private git repo you supply. Each machine pulls the store and re-fans-out to its own local agents. N agents times M machines becomes just M.
 
 Your files stay plain markdown on your disk the entire time. There's no proprietary database holding your content (the app keeps a metadata index, but it's rebuilt from the files, never the other way around). Delete Pensieve tomorrow and every skill is still sitting in `~/.pensieve/skills/` as readable markdown.
@@ -50,7 +50,7 @@ One heads-up: Pensieve is unsandboxed on purpose. It needs to write symlinks int
 
 ## First 10 minutes
 
-1. **Launch it.** On first run with an empty library, Pensieve opens an import wizard that scans for skills you already have: `~/.claude/skills/`, `~/.codex/skills/`, `~/.grok/skills/`, and `~/.cursor/rules/`. Results are grouped by source, near-duplicates get flagged, everything is selected by default. Import what you want. Anything already symlinked into `~/.pensieve` is skipped as already managed. You can rerun the scan anytime from the + menu's Find Skills on This Mac…, and Import from Folder… (`Cmd+Shift+I`) imports a folder of your choosing instead. One exception: if Pensieve can't read the library (say, a newer version wrote it), it says so in the window and holds off on adding anything until you update.
+1. **Launch it.** On first run with an empty library, Pensieve opens an import wizard that scans for skills you already have: `~/.claude/skills/`, `~/.codex/skills/`, `~/.grok/skills/`, `~/.gemini/config/skills/`, and `~/.cursor/rules/`. Results are grouped by source, near-duplicates get flagged, everything is selected by default. Import what you want. Anything already symlinked into `~/.pensieve` is skipped as already managed. You can rerun the scan anytime from the + menu's Find Skills on This Mac…, and Import from Folder… (`Cmd+Shift+I`) imports a folder of your choosing instead. One exception: if Pensieve can't read the library (say, a newer version wrote it), it says so in the window and holds off on adding anything until you update.
 
    Local import brings scripts, references, assets and nested folders into the canonical store with their executable bits. Pensieve prepares `SKILL.md` while preserving its other frontmatter and text. Import keeps `.env.example`, `.env.sample` and `.env.template` files, including ones in subfolders. Other dot-entries (including `.git`, `.gitignore`, `.gitattributes` and secret `.env` files), `node_modules` folders, links inside the folder and special files are left out and grouped by reason in the done step, with each path listed. Files changed during import are left out too. Skipped folders are not walked, so their contents do not count toward the limits, even for a large dependency or virtualenv folder. You can choose a skill folder through a symlink. A folder over 1,000 entries, 64 MiB or 64 levels deep fails with one notice, and the other selected skills still import. Names that differ only by case also fail that skill so one file cannot replace another. A lone top-level `Skill.md` or `skill.md` is prepared as `SKILL.md`; multiple matching names fail as a case collision.
 
@@ -89,7 +89,7 @@ If you edit a `SKILL.md` outside the app (terminal, vim, whatever), Pensieve's f
 
 ### Deploy targets and install detection
 
-Six agents ship today:
+Seven agents ship today:
 
 | Agent | Mechanism | User-wide location |
 |---|---|---|
@@ -98,9 +98,10 @@ Six agents ship today:
 | Codex | symlink | `~/.codex/skills/{name}` |
 | OpenClaw | symlink | `~/.openclaw/skills/{name}/` |
 | Hermes | symlink | `~/.hermes/skills/pensieve/{name}/` |
+| Antigravity | symlink | `~/.gemini/config/skills/{name}/` |
 | Cursor | compiled `.mdc` | `~/.cursor/rules/{name}.mdc` |
 
-Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`). Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Grok, Codex, and Cursor support project-scoped deploys, while OpenClaw and Hermes are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
+Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`). Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Grok, Codex, and Cursor support project-scoped deploys, while OpenClaw, Hermes, and Antigravity are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
 
 ### Projects and categories
 
@@ -228,7 +229,7 @@ Totally supported. The filesystem watcher picks up the change and refreshes the 
 The next sync detects the conflict and shows a diff-and-pick sheet: both versions side by side, you choose. Nothing is silently overwritten, and for skills you wrote, version history has your back if you pick wrong.
 
 **Can I use it with an agent you don't support?**
-Not yet. Any agent that reads standard `SKILL.md` from a known directory is a natural fit, and letting you register a custom agent by name and path is on the backlog. For now it's the six above.
+Not yet. Any agent that reads standard `SKILL.md` from a known directory is a natural fit, and letting you register a custom agent by name and path is on the backlog. For now it's the seven above.
 
 **Why isn't it in the App Store?**
 The sandbox. Pensieve writes symlinks into directories like `~/.claude` and `~/.cursor`, which the App Store sandbox doesn't allow. Builds are Developer ID signed and notarized instead, and ship through Releases and Homebrew.

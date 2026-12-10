@@ -34,7 +34,7 @@ final class AgentDetectionServiceTests: XCTestCase {
     func testAllPresentReturnsEveryPlatform() {
         let probe = StubProbe(presentDirectories: [
             home + "/.claude", home + "/.grok", home + "/.cursor", home + "/.codex",
-            home + "/.openclaw", home + "/.hermes"
+            home + "/.openclaw", home + "/.hermes", home + "/.gemini/config"
         ])
         let service = AgentDetectionService(probe: probe, homeDirectory: TestPaths.homeDirectory,
             applicationsDirectory: home + "/Applications")
@@ -96,5 +96,34 @@ final class AgentDetectionServiceTests: XCTestCase {
 
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: toolPath)
         XCTAssertTrue(probe.executableExists(named: "faketool"))
+    }
+
+    func testAntigravityIsDetectedByItsOwnSignsNotABareGeminiFolder() {
+        let apps = home + "/Applications"
+        let positiveProbes: [(String, StubProbe)] = [
+            ("~/.gemini/config", StubProbe(presentDirectories: [home + "/.gemini/config"])),
+            ("~/.gemini/antigravity-cli", StubProbe(presentDirectories: [home + "/.gemini/antigravity-cli"])),
+            ("agy on PATH", StubProbe(presentExecutables: ["agy"])),
+            ("Antigravity.app", StubProbe(presentDirectories: [apps + "/Antigravity.app"])),
+            ("Antigravity IDE.app", StubProbe(presentDirectories: [apps + "/Antigravity IDE.app"]))
+        ]
+        for (label, probe) in positiveProbes {
+            let service = AgentDetectionService(probe: probe, homeDirectory: home, applicationsDirectory: apps)
+            XCTAssertTrue(service.isInstalled(.antigravity), "Expected Antigravity detected via \(label)")
+            XCTAssertEqual(service.installedPlatforms(), [.antigravity], "Expected only Antigravity for \(label)")
+        }
+
+        let negativeProbes: [(String, StubProbe)] = [
+            ("empty environment", StubProbe()),
+            ("bare ~/.gemini", StubProbe(presentDirectories: [home + "/.gemini"])),
+            ("~/.gemini/skills only", StubProbe(presentDirectories: [home + "/.gemini/skills"])),
+            ("~/.gemini and ~/.gemini/skills", StubProbe(presentDirectories: [home + "/.gemini", home + "/.gemini/skills"])),
+            ("gemini CLI", StubProbe(presentExecutables: ["gemini"]))
+        ]
+        for (label, probe) in negativeProbes {
+            let service = AgentDetectionService(probe: probe, homeDirectory: home, applicationsDirectory: apps)
+            XCTAssertFalse(service.isInstalled(.antigravity), "Expected Antigravity not detected for \(label)")
+            XCTAssertEqual(service.installedPlatforms(), [], "Expected no platforms for \(label)")
+        }
     }
 }

@@ -47,6 +47,7 @@ final class ImportScanner: ImportScannerProtocol {
     private let grokSkillsDir: String
     private let cursorRulesDir: String
     private let codexSkillsDir: String
+    private let antigravitySkillsDir: String
     private let storeRoot: String
 
     init(
@@ -55,6 +56,7 @@ final class ImportScanner: ImportScannerProtocol {
         grokSkillsDir: String,
         cursorRulesDir: String,
         codexSkillsDir: String,
+        antigravitySkillsDir: String,
         storeRoot: String
     ) {
         self.fileService = fileService
@@ -62,6 +64,7 @@ final class ImportScanner: ImportScannerProtocol {
         self.grokSkillsDir = grokSkillsDir
         self.cursorRulesDir = cursorRulesDir
         self.codexSkillsDir = codexSkillsDir
+        self.antigravitySkillsDir = antigravitySkillsDir
         self.storeRoot = storeRoot
     }
 
@@ -73,10 +76,11 @@ final class ImportScanner: ImportScannerProtocol {
         skills += scanSkillDirectory(grokSkillsDir, platform: "grok", skipped: &skipped)
         skills += scanCursor(skipped: &skipped)
         skills += scanSkillDirectory(codexSkillsDir, platform: "codex", skipped: &skipped)
+        skills += scanSkillDirectory(antigravitySkillsDir, platform: "antigravity", skipped: &skipped)
         return ImportScanReport(skills: skills, skipped: skipped)
     }
 
-    /// A `<dir>/<entry>/SKILL.md` scan shared by Claude Code, Grok, Codex, and Import from Folder….
+    /// A `<dir>/<entry>/SKILL.md` scan shared by Claude Code, Grok, Codex, Antigravity, and Import from Folder….
     /// Dot-entries are skipped (Codex keeps a `.system` directory beside its skills).
     private func scanSkillDirectory(
         _ skillsDir: String, platform: String, skipped: inout [ImportScanSkip]

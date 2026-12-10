@@ -23,7 +23,8 @@ final class ImportFolderTests: XCTestCase {
     func model(using service: FileServiceProtocol? = nil) -> ImportViewModel {
         ImportViewModel(scanner: ImportScanner(fileService: files, claudeSkillsDir: sources,
             grokSkillsDir: root + "/grok", cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex",
-            storeRoot: store), skillStore: SkillStore(fileService: service ?? files, baseDir: store + "/skills",
+            antigravitySkillsDir: root + "/antigravity", storeRoot: store),
+            skillStore: SkillStore(fileService: service ?? files, baseDir: store + "/skills",
             storeRoot: store), lockPath: root + "/sync.lock", manifestService: ManifestService(fileService: files),
             manifestRoot: store)
     }

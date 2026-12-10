@@ -46,7 +46,7 @@ struct DeployPaths {
         case .grok: return projectPath + "/" + PathConstants.grokProjectSkillsRel + "/" + directoryName
         case .codex: return projectPath + "/" + PathConstants.codexAgentsRel + "/" + directoryName + ".md"
         case .cursor: return cursorPath(directoryName: directoryName, rulesDirectory: projectPath + "/.cursor/rules")
-        case .openClaw, .hermes: return nil
+        case .openClaw, .hermes, .antigravity: return nil
         }
     }
 
@@ -89,6 +89,8 @@ struct DeployPaths {
         case .openClaw:
             return skillsDirectory + "/" + directoryName
         case .hermes:
+            return skillsDirectory + "/" + directoryName
+        case .antigravity:
             return skillsDirectory + "/" + directoryName
         case .cursor:
             return ""

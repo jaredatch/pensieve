@@ -63,7 +63,8 @@ final class UntrustedSkillRewriteTests: XCTestCase {
         for (index, fixture) in FrontmatterRewriteFixture.sweep.enumerated() {
             let scanner = ImportScanner(
                 fileService: files, claudeSkillsDir: root + "/claude", grokSkillsDir: root + "/grok",
-                cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex", storeRoot: root + "/store"
+                cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex",
+                antigravitySkillsDir: root + "/antigravity", storeRoot: root + "/store"
             )
             let model = ImportViewModel(scanner: scanner, skillStore: store,
             lockPath: TestTemporaryDirectory.path + "import-lock-" + UUID().uuidString,
@@ -113,6 +114,7 @@ final class UntrustedSkillRewriteTests: XCTestCase {
                     grokSkillsDir: TestPaths.root + "/grok",
                     cursorRulesDir: TestPaths.root + "/cursor",
                     codexSkillsDir: TestPaths.root + "/codex",
+                    antigravitySkillsDir: TestPaths.root + "/antigravity",
                     storeRoot: root + "/store"
                 )
                 let model = ImportViewModel(scanner: scanner, skillStore: store,

@@ -97,6 +97,7 @@ struct ImportResultsView: View {
         case "grok": "Grok"
         case "cursor": "Cursor"
         case "codex": "Codex"
+        case "antigravity": "Antigravity"
         case "folder": "Folder"
         default: key
         }

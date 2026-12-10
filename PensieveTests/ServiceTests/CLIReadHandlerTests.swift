@@ -53,7 +53,7 @@ final class CLIReadHandlerTests: XCTestCase {
         XCTAssertEqual(projectRow["path"], .string(project.path))
         let agents = handler.handle(CLIRequest(command: "agent list"), context: context)
         guard case let .array(agentRows) = agents.envelope.data else { return XCTFail("Missing agents") }
-        XCTAssertEqual(agentRows.count, 6)
+        XCTAssertEqual(agentRows.count, 7)
         XCTAssertTrue(agentRows.contains { value in
             guard case let .object(fields) = value else { return false }
             return fields["id"] == .string("claude") && fields["installed"] == .bool(false)

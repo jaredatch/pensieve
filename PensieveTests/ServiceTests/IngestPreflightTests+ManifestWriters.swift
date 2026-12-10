@@ -199,7 +199,8 @@ extension IngestPreflightTests {
     func importModel(fixture: IncompleteIngestFixture, manifest: ManifestSnapshotting) -> ImportViewModel {
         let scanner = ImportScanner(fileService: fixture.files,
             claudeSkillsDir: fixture.base + "/claude", grokSkillsDir: fixture.base + "/grok",
-            cursorRulesDir: fixture.base + "/cursor", codexSkillsDir: fixture.base + "/codex", storeRoot: fixture.app)
+            cursorRulesDir: fixture.base + "/cursor", codexSkillsDir: fixture.base + "/codex",
+            antigravitySkillsDir: fixture.base + "/antigravity", storeRoot: fixture.app)
         let model = ImportViewModel(scanner: scanner,
             skillStore: SkillStore(fileService: fixture.files, baseDir: fixture.app + "/skills", storeRoot: fixture.app),
             lockPath: fixture.base + "/sync.lock", manifestService: manifest, manifestRoot: fixture.app)

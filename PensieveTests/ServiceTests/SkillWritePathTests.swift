@@ -155,6 +155,7 @@ final class SkillWritePathTests: XCTestCase {
             grokSkillsDir: tempDir + "/none-grok",
             cursorRulesDir: tempDir + "/none",
             codexSkillsDir: tempDir + "/none-codex",
+            antigravitySkillsDir: tempDir + "/none-antigravity",
             storeRoot: TestPaths.storeRoot
         )
         let vm = ImportViewModel(scanner: scanner, skillStore: store,
@@ -189,6 +190,7 @@ final class SkillWritePathTests: XCTestCase {
             grokSkillsDir: tempDir + "/none-grok",
             cursorRulesDir: cursorDir,
             codexSkillsDir: tempDir + "/none-codex",
+            antigravitySkillsDir: tempDir + "/none-antigravity",
             storeRoot: TestPaths.storeRoot
         )
         let vm = ImportViewModel(scanner: scanner, skillStore: store,
@@ -218,6 +220,7 @@ final class SkillWritePathTests: XCTestCase {
             grokSkillsDir: tempDir + "/none-grok",
             cursorRulesDir: tempDir + "/none",
             codexSkillsDir: tempDir + "/none-codex",
+            antigravitySkillsDir: tempDir + "/none-antigravity",
             storeRoot: TestPaths.storeRoot
         )
         let vm = ImportViewModel(scanner: scanner, skillStore: store,

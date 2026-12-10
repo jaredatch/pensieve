@@ -76,6 +76,7 @@ final class ImportResultsViewTests: XCTestCase {
         XCTAssertEqual(view.platformDisplayName("claude-code"), "Claude Code")
         XCTAssertEqual(view.platformDisplayName("cursor"), "Cursor")
         XCTAssertEqual(view.platformDisplayName("codex"), "Codex")
+        XCTAssertEqual(view.platformDisplayName("antigravity"), "Antigravity")
         XCTAssertEqual(view.platformDisplayName("folder"), "Folder")
         XCTAssertEqual(view.platformDisplayName("future-platform"), "future-platform")
     }

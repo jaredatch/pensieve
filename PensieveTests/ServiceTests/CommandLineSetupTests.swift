@@ -34,9 +34,9 @@ final class CommandLineSetupTests: XCTestCase {
         let executable = Bundle.main.bundlePath + "/Contents/Helpers/pensieve"
         try fixture.files.createSymlink(at: bin + "/pensieve", pointingTo: executable)
         try fixture.files.createSymlink(at: bin + "/git", pointingTo: "/usr/bin/git")
-        let agents = ["claude", "grok", "cursor", "codex", "openclaw", "hermes"]
-        for agent in agents {
-            try fixture.files.createDirectory(at: fixture.root + "/home/." + agent + (agent == "cursor" ? "/rules" : "/skills"))
+        let agents = ["claude", "grok", "cursor", "codex", "openclaw", "hermes", "antigravity"]
+        for platform in PlatformTarget.allCases {
+            try fixture.files.createDirectory(at: PathConstants.agentSkillsDirectory(platform, home: fixture.root + "/home"))
         }
         let healthy = try checks(await fixture.run(["doctor"], environment: ["PATH": bin]))
         XCTAssertEqual(Set(healthy.keys), Set(["socket", "app", "path", "git"] + agents.map { "agent:" + $0 }))

@@ -7,6 +7,7 @@ enum PlatformTarget: String, Codable, CaseIterable, Identifiable {
     case codex
     case openClaw
     case hermes
+    case antigravity
 
     var id: String { rawValue }
 
@@ -18,6 +19,7 @@ enum PlatformTarget: String, Codable, CaseIterable, Identifiable {
         case .codex: "Codex"
         case .openClaw: "OpenClaw"
         case .hermes: "Hermes"
+        case .antigravity: "Antigravity"
         }
     }
 
@@ -29,13 +31,14 @@ enum PlatformTarget: String, Codable, CaseIterable, Identifiable {
         case .codex: "doc.text"
         case .openClaw: "pawprint"
         case .hermes: "scroll"
+        case .antigravity: "sparkles"
         }
     }
 
     /// Whether this platform uses symlinks (true) or compiled output (false)
     var usesSymlinks: Bool {
         switch self {
-        case .claudeCode, .grok, .codex, .openClaw, .hermes: true
+        case .claudeCode, .grok, .codex, .openClaw, .hermes, .antigravity: true
         case .cursor: false
         }
     }
@@ -43,7 +46,7 @@ enum PlatformTarget: String, Codable, CaseIterable, Identifiable {
     var supportsProjectScope: Bool {
         switch self {
         case .claudeCode, .grok, .codex, .cursor: true
-        case .openClaw, .hermes: false
+        case .openClaw, .hermes, .antigravity: false
         }
     }
 }
