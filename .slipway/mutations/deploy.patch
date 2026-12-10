@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/DeployPaths.swift b/Pensieve/Services/DeployPaths.swift
+--- a/Pensieve/Services/DeployPaths.swift
++++ b/Pensieve/Services/DeployPaths.swift
+@@ -91,7 +91,7 @@
+         case .hermes:
+             return skillsDirectory + "/" + directoryName
+         case .antigravity:
+-            return skillsDirectory + "/" + directoryName
++            return skillsDirectory + "/" + directoryName + "/SKILL.md"
+         case .cursor:
+             return ""
+         }

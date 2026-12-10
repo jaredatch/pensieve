@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/DeployPaths.swift b/Pensieve/Services/DeployPaths.swift
+--- a/Pensieve/Services/DeployPaths.swift
++++ b/Pensieve/Services/DeployPaths.swift
+@@ -71,7 +71,7 @@
+                                             projectPath: projectPath) ?? ""
+         }
+         guard let root = userSkillsRoot(for: platform), !root.isEmpty else { return "" }
+-        return root + "/" + directoryName
++        return platform == .antigravity ? root + "/" + directoryName + "-alt" : root + "/" + directoryName
+     }
+ 
+     func targetPath(directoryName: String, platform: PlatformTarget, projectPath: String?) -> String {

@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Views/PlatformViews/PlatformMarkTile.swift b/Pensieve/Views/PlatformViews/PlatformMarkTile.swift
+--- a/Pensieve/Views/PlatformViews/PlatformMarkTile.swift
++++ b/Pensieve/Views/PlatformViews/PlatformMarkTile.swift
+@@ -36,7 +36,7 @@
+         case .hermes:
+             Tile(mark: .symbol(PlatformTarget.hermes.iconName), background: Color(nsColor: .systemGray), ink: .white)
+         case .antigravity:
+-            Tile(mark: .asset("brand-antigravity"), background: .black, ink: .white)
++            Tile(mark: .asset("brand-grok"), background: .black, ink: .white)
+         }
+     }
+ }

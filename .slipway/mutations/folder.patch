@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Utilities/PathConstants.swift b/Pensieve/Utilities/PathConstants.swift
+--- a/Pensieve/Utilities/PathConstants.swift
++++ b/Pensieve/Utilities/PathConstants.swift
+@@ -122,7 +122,7 @@
+         case .codex: return home + "/.codex/skills"
+         case .openClaw: return home + "/.openclaw/skills"
+         case .hermes: return home + "/.hermes/skills"
+-        case .antigravity: return home + "/.gemini/config/skills"
++        case .antigravity: return home + "/.gemini/skills"
+         case .cursor: return home + "/.cursor/rules"
+         }
+     }

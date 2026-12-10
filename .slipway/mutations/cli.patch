@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/CLINameResolver.swift b/Pensieve/Services/CLINameResolver.swift
+--- a/Pensieve/Services/CLINameResolver.swift
++++ b/Pensieve/Services/CLINameResolver.swift
+@@ -30,7 +30,7 @@
+ 
+     func agent(_ name: String) throws -> PlatformTarget {
+         let aliases: [String: PlatformTarget] = ["claude-code": .claudeCode, "grok-cli": .grok,
+-            "xai": .grok, "hermes-agent": .hermes, "agy": .antigravity]
++            "xai": .grok, "hermes-agent": .hermes]
+         if let agent = aliases[name.lowercased()] ?? PlatformTarget.allCases.first(where: { $0.cliID == name.lowercased() }) {
+             return agent
+         }

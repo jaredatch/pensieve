@@ -1,0 +1,11 @@
+diff --git a/Pensieve/Services/ImportScanner.swift b/Pensieve/Services/ImportScanner.swift
+--- a/Pensieve/Services/ImportScanner.swift
++++ b/Pensieve/Services/ImportScanner.swift
+@@ -75,7 +75,6 @@
+         skills += scanSkillDirectory(grokSkillsDir, platform: "grok", skipped: &skipped)
+         skills += scanCursor(skipped: &skipped)
+         skills += scanSkillDirectory(codexSkillsDir, platform: "codex", skipped: &skipped)
+-        skills += scanSkillDirectory(antigravitySkillsDir, platform: "antigravity", skipped: &skipped)
+         return ImportScanReport(skills: skills, skipped: skipped)
+     }
+ 

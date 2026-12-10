@@ -1,0 +1,27 @@
+diff --git a/Pensieve/Models/PlatformTarget.swift b/Pensieve/Models/PlatformTarget.swift
+--- a/Pensieve/Models/PlatformTarget.swift
++++ b/Pensieve/Models/PlatformTarget.swift
+@@ -44,8 +44,8 @@
+ 
+     var supportsProjectScope: Bool {
+         switch self {
+-        case .claudeCode, .grok, .codex, .cursor: true
+-        case .openClaw, .hermes, .antigravity: false
++        case .claudeCode, .grok, .codex, .cursor, .antigravity: true
++        case .openClaw, .hermes: false
+         }
+     }
+ }
+diff --git a/Pensieve/Services/DeployPaths.swift b/Pensieve/Services/DeployPaths.swift
+--- a/Pensieve/Services/DeployPaths.swift
++++ b/Pensieve/Services/DeployPaths.swift
+@@ -46,7 +46,8 @@
+         case .grok: return projectPath + "/" + PathConstants.grokProjectSkillsRel + "/" + directoryName
+         case .codex: return projectPath + "/" + PathConstants.codexAgentsRel + "/" + directoryName + ".md"
+         case .cursor: return cursorPath(directoryName: directoryName, rulesDirectory: projectPath + "/.cursor/rules")
+-        case .openClaw, .hermes, .antigravity: return nil
++        case .antigravity: return projectPath + "/.agents/skills/" + directoryName
++        case .openClaw, .hermes: return nil
+         }
+     }
+ 
