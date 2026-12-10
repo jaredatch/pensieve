@@ -198,7 +198,7 @@ extension SkillInstallServiceTests {
             content: "---\nname: Local\ndescription: Local fixture\n---\nlocal body\n")
         let scanner = ImportScanner(fileService: fileService, claudeSkillsDir: source,
             grokSkillsDir: tempDir + "/grok", cursorRulesDir: tempDir + "/cursor", codexSkillsDir: tempDir + "/codex",
-            storeRoot: root)
+            antigravitySkillsDir: tempDir + "/antigravity", storeRoot: root)
         let model = ImportViewModel(scanner: scanner,
             skillStore: SkillStore(fileService: fileService, baseDir: root + "/skills", storeRoot: root),
             lockPath: tempDir + "/sync.lock", manifestService: ManifestService(fileService: fileService), manifestRoot: root)

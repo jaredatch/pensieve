@@ -96,10 +96,9 @@ final class ImportWizardHostTests: XCTestCase {
             )
         }
         try files.writeData(at: root + "/source/invalid/SKILL.md", data: Data([0xFF]))
-        let scanner = ImportScanner(
-            fileService: files, claudeSkillsDir: root + "/none-claude", grokSkillsDir: root + "/none-grok",
-            cursorRulesDir: root + "/none-cursor", codexSkillsDir: root + "/none-codex", storeRoot: root + "/store"
-        )
+        let scanner = ImportScanner(fileService: files, claudeSkillsDir: root + "/none-claude",
+            grokSkillsDir: root + "/none-grok", cursorRulesDir: root + "/none-cursor", codexSkillsDir: root + "/none-codex",
+            antigravitySkillsDir: root + "/none-antigravity", storeRoot: root + "/store")
         let model = ImportViewModel(
             scanner: scanner,
             skillStore: SkillStore(fileService: files, baseDir: root + "/store/skills", storeRoot: root + "/store"),
@@ -151,7 +150,7 @@ final class ImportWizardHostTests: XCTestCase {
     private func retryModel(root: String, files: FileService, lockPath: String) -> ImportViewModel {
         let model = ImportViewModel(scanner: ImportScanner(fileService: files,
             claudeSkillsDir: root + "/source", grokSkillsDir: root + "/grok", cursorRulesDir: root + "/cursor",
-            codexSkillsDir: root + "/codex", storeRoot: root + "/store"),
+            codexSkillsDir: root + "/codex", antigravitySkillsDir: root + "/antigravity", storeRoot: root + "/store"),
             skillStore: SkillStore(fileService: files, baseDir: root + "/store/skills", storeRoot: root + "/store"),
             lockPath: lockPath, manifestRoot: root + "/store")
         model.scan()

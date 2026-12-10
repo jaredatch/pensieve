@@ -20,7 +20,7 @@ enum TestPaths {
         cursorUserRulesDirectory: homeDirectory + "/.cursor/rules")
     static let scanner = ImportScanner(fileService: FileService(),
         claudeSkillsDir: root + "/claude", grokSkillsDir: root + "/grok", cursorRulesDir: root + "/cursor",
-        codexSkillsDir: root + "/codex", storeRoot: storeRoot)
+        codexSkillsDir: root + "/codex", antigravitySkillsDir: root + "/antigravity", storeRoot: storeRoot)
     static var engine: SyncEngine { SyncEngine(gitService: git, lockPath: syncLockPath) }
     static var stateService: MachineStateService {
         MachineStateService(agentDetection: AgentDetectionService(homeDirectory: homeDirectory,

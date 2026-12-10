@@ -75,7 +75,7 @@ extension ConflictResolutionModelTests {
     private func importCursorWithFailedOverlay(_ f: IncompleteIngestFixture, context: ModelContext) throws {
         let scanner = ImportScanner(fileService: f.files, claudeSkillsDir: f.base + "/claude",
             grokSkillsDir: f.base + "/grok", cursorRulesDir: f.base + "/cursor",
-            codexSkillsDir: f.base + "/codex", storeRoot: f.app)
+            codexSkillsDir: f.base + "/codex", antigravitySkillsDir: f.base + "/antigravity", storeRoot: f.app)
         let manifest = RecordingSaveManifest()
         manifest.failingWrites = 1
         let importer = ImportViewModel(scanner: scanner,

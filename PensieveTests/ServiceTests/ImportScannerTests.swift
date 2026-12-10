@@ -124,6 +124,7 @@ final class ImportScannerTests: XCTestCase {
             grokSkillsDir: tempDir + "/missing-grok-skills",
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: TestPaths.storeRoot
         )
 
@@ -185,6 +186,7 @@ final class ImportScannerTests: XCTestCase {
             grokSkillsDir: tempDir + "/missing-grok-skills",
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: store
         )
         let linkedStore = tempDir + "/linked-store"
@@ -272,6 +274,7 @@ final class ImportScannerTests: XCTestCase {
             grokSkillsDir: grokSkillsDir,
             cursorRulesDir: tempDir + "/missing-cursor-rules",
             codexSkillsDir: codexSkillsDir ?? tempDir + "/missing-codex-skills",
+            antigravitySkillsDir: tempDir + "/missing-antigravity-skills",
             storeRoot: tempDir + "/.pensieve"
         )
     }

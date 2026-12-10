@@ -230,7 +230,8 @@ extension ImportBoundedReadTests {
         for files in forwardingSpies {
             let scanner = ImportScanner(
                 fileService: files, claudeSkillsDir: root + "/claude", grokSkillsDir: root + "/grok",
-                cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex", storeRoot: alias
+                cursorRulesDir: root + "/cursor", codexSkillsDir: root + "/codex",
+                antigravitySkillsDir: root + "/antigravity", storeRoot: alias
             )
             let model = ImportViewModel(
                 scanner: scanner,
@@ -291,6 +292,7 @@ extension ImportBoundedReadTests {
             grokSkillsDir: root + "/grok",
             cursorRulesDir: root + "/cursor",
             codexSkillsDir: root + "/codex",
+            antigravitySkillsDir: root + "/antigravity",
             storeRoot: root + "/store"
         )
     }

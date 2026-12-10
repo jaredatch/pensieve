@@ -54,6 +54,7 @@ final class DetectedAgentMentionTests: XCTestCase {
         let cases: [([PlatformTarget], String)] = [
             ([.claudeCode], "Let's find your existing AI skills across Claude Code."),
             ([.cursor, .claudeCode], "Let's find your existing AI skills across Claude Code and Cursor."),
+            ([.antigravity, .cursor], "Let's find your existing AI skills across Cursor and Antigravity."),
             ([.openClaw, .hermes], "Let's find your existing AI skills."),
             ([], "Let's find your existing AI skills.")
         ]
@@ -87,7 +88,8 @@ final class DetectedAgentMentionTests: XCTestCase {
             }
             XCTAssertTrue(scanningText.contains("Scanning for existing skills..."), scanningText.description)
             XCTAssertTrue(scanningText.contains("Checking for skills on this Mac."), scanningText.description)
-            for forbidden in ["Claude", "Grok", "Cursor", "Codex", "OpenClaw", "Hermes", "~/", "/skills", "/rules"] {
+            for forbidden in ["Claude", "Grok", "Cursor", "Codex", "OpenClaw", "Hermes", "Antigravity",
+                              "~/", "/skills", "/rules"] {
                 XCTAssertFalse(scanningText.joined().contains(forbidden), scanningText.description)
             }
             await TestWait.until(failureMessage: "The scan must reach its done screen") {
@@ -103,7 +105,7 @@ final class DetectedAgentMentionTests: XCTestCase {
         let cases: [([PlatformTarget], [String])] = [
             ([.claudeCode, .codex], ["Claude Code", "Codex"]),
             ([.cursor], ["Cursor"]),
-            ([.openClaw, .hermes], [])
+            ([.openClaw, .hermes, .antigravity], [])
         ]
         for (detected, expected) in cases {
             let fixture = try await fixture(detected)
@@ -120,7 +122,7 @@ final class DetectedAgentMentionTests: XCTestCase {
             // A localized Text keeps its interpolated agent list in its rendered storage, separate
             // from the format string. Read that storage, as the hosted selection-count tests do.
             let rendered = String(reflecting: header)
-            for name in ["Claude Code", "Grok", "Cursor", "Codex", "OpenClaw", "Hermes"] {
+            for name in ["Claude Code", "Grok", "Cursor", "Codex", "OpenClaw", "Hermes", "Antigravity"] {
                 XCTAssertEqual(rendered.contains(name), expected.contains(name), rendered)
             }
             if expected.isEmpty {
@@ -133,7 +135,8 @@ final class DetectedAgentMentionTests: XCTestCase {
     }
 
     func testPlatformPathsListOnlyDetectedAgents() async throws {
-        for detected: [PlatformTarget] in [[.claudeCode], [.cursor], [.grok], [.codex, .openClaw, .hermes], []] {
+        for detected: [PlatformTarget] in [[.claudeCode], [.cursor], [.grok],
+                                           [.codex, .openClaw, .hermes, .antigravity], []] {
             let fixture = try await fixture(detected)
             fixture.host.rootView = AnyView(PlatformSettingsView(defaults: try isolatedDefaults())
                 .environment(fixture.runtime))
