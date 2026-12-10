@@ -117,7 +117,7 @@ extension CursorOwnershipTests {
                 }
             }
         }
-        XCTAssertEqual(cases, 14)
+        XCTAssertEqual(cases, 15)
     }
 
     @MainActor

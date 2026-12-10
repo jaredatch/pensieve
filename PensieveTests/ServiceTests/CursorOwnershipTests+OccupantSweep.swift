@@ -31,7 +31,7 @@ extension CursorOwnershipTests {
                 }
             }
         }
-        XCTAssertEqual(cases, 380)
+        XCTAssertEqual(cases, 418)
         XCTAssertEqual(try files.readFile(at: root + "/marked-target.mdc"), "---\n# pensieve: managed\n---\nTarget")
     }
 
@@ -47,7 +47,7 @@ extension CursorOwnershipTests {
         let links = TestPaths.linkService(fileService: mapped)
         let occupants: [Occupant] = [.parentThenCombiningLink, .interiorCombiningLink, .leadingCombiningTraversalLink]
         var cases = 0
-        defer { XCTAssertEqual(cases, 27, "All link agents, supported scopes and target shapes must run") }
+        defer { XCTAssertEqual(cases, 30, "All link agents, supported scopes and target shapes must run") }
         for platform in PlatformTarget.allCases where platform.usesSymlinks {
             let scopes: [String?] = platform.supportsProjectScope ? [nil, root + "/project"] : [nil]
             for project in scopes {

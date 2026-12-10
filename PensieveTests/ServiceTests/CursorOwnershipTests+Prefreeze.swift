@@ -295,7 +295,7 @@ extension CursorOwnershipTests {
     @MainActor
     private func verifyIntentRouteRemoval(bulk: Bool) throws {
         var cases = 0
-        defer { XCTAssertEqual(cases, 22, "Every agent, scope and ownership case must run") }
+        defer { XCTAssertEqual(cases, 24, "Every agent, scope and ownership case must run") }
         for platform in PlatformTarget.allCases {
             let scopes: [String?] = platform.supportsProjectScope ? [nil, root + "/project"] : [nil]
             for projectPath in scopes {
