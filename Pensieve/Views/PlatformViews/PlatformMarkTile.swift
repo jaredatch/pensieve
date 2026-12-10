@@ -36,7 +36,7 @@ enum PlatformBrand {
         case .hermes:
             Tile(mark: .symbol(PlatformTarget.hermes.iconName), background: Color(nsColor: .systemGray), ink: .white)
         case .antigravity:
-            Tile(mark: .symbol(PlatformTarget.antigravity.iconName), background: Color(nsColor: .systemGray), ink: .white)
+            Tile(mark: .asset("brand-antigravity"), background: .black, ink: .white)
         }
     }
 }
