@@ -2,7 +2,7 @@
   "location": [
     "homeDirectory", "pensieveBaseDir", "pensieveSkillsDir", "pensieveAppSupportDir", "gitAskpassHelperPath",
     "claudeCodeUserSkillsDir", "grokUserSkillsDir", "codexUserSkillsDir", "openClawUserSkillsDir",
-    "hermesUserSkillsDir", "cursorUserRulesDir"
+    "hermesUserSkillsDir", "antigravityUserSkillsDir", "cursorUserRulesDir"
   ],
   "nonLocation": [
     "agentSkillsDirectory",

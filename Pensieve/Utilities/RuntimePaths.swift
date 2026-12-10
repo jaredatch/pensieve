@@ -23,7 +23,8 @@ struct RuntimePaths {
                 .grok: PathConstants.grokUserSkillsDir,
                 .codex: PathConstants.codexUserSkillsDir,
                 .openClaw: PathConstants.openClawUserSkillsDir,
-                .hermes: PathConstants.hermesUserSkillsDir + "/" + PathConstants.hermesDefaultCategory
+                .hermes: PathConstants.hermesUserSkillsDir + "/" + PathConstants.hermesDefaultCategory,
+                .antigravity: PathConstants.antigravityUserSkillsDir
             ]
         } else {
             userRoots = Dictionary(uniqueKeysWithValues: PlatformTarget.allCases.filter(\.usesSymlinks).map {

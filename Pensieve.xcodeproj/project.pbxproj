@@ -1221,6 +1221,7 @@
 		E55D5602CD09CAFF18160088 /* CLILibraryHandlerTests+LinkedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AC7ECA6417204F5F8F3A79D /* CLILibraryHandlerTests+LinkedStore.swift */; };
 		E573370ABDEE59B1F59A5D4B /* GitFailureSyncTests+Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3BDA3059A4485A28BCA739 /* GitFailureSyncTests+Authentication.swift */; };
 		E5D350B253AB0D42CF8D41B8 /* IntentAssignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091C32F06C75700130558BF6 /* IntentAssignment.swift */; };
+		E6AF4D1751FF5BC6FC61C139 /* AntigravityDeployTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFD9BD3F5538E82819B34CF /* AntigravityDeployTests.swift */; };
 		E6F1087B4A5E2F4D60EBC3A2 /* SyncNudgeInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9094FAA72A48B16A492E8FAF /* SyncNudgeInstallTests.swift */; };
 		E74578A030E85FA3293CAEE7 /* UpstreamHistorySequenceHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA5DF7D0CC322CAA45E62F9 /* UpstreamHistorySequenceHarness.swift */; };
 		E78678A376F8684BF85916E8 /* AppRuntimeSyncRecoveryTests+Probe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30CB90B4C7C55B05C281BF31 /* AppRuntimeSyncRecoveryTests+Probe.swift */; };
@@ -2605,6 +2606,7 @@
 		FD9AFD5A6A177EA9582EF027 /* CLILibraryHandler+Deletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLILibraryHandler+Deletion.swift"; sourceTree = "<group>"; };
 		FDB1328C92290A5E203B1100 /* SidebarOutlineControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarOutlineControllerTests.swift; sourceTree = "<group>"; };
 		FDF17C4BBB2BB90682D2774E /* ConflictFolderResolutionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConflictFolderResolutionTests.swift; sourceTree = "<group>"; };
+		FDFD9BD3F5538E82819B34CF /* AntigravityDeployTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntigravityDeployTests.swift; sourceTree = "<group>"; };
 		FE6E3D68E5958C9F54A59554 /* GitPoolEntryPointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitPoolEntryPointTests.swift; sourceTree = "<group>"; };
 		FEFC89FF04DCEA75C6A8D066 /* CursorOwnershipTests+RemovalReporting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CursorOwnershipTests+RemovalReporting.swift"; sourceTree = "<group>"; };
 		FF294B905C12F6EFEF53678B /* UpdatesViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesViewModelTests.swift; sourceTree = "<group>"; };
@@ -3752,6 +3754,7 @@
 			children = (
 				DEBBB564A16C815906D3DB0A /* AgentDetectionServiceTests.swift */,
 				747CE57A7190ECAD0D87ADD5 /* AllowlistedRemoteGit.swift */,
+				FDFD9BD3F5538E82819B34CF /* AntigravityDeployTests.swift */,
 				14A8193BF23A93F8C61AF340 /* AppSocketCommandLifetimeTests.swift */,
 				4590BD990F0BCCE7DDF6B55A /* AppSocketServerTests.swift */,
 				0DB999C0DC80071EDB71BDF0 /* CanonicalSkillDirTests.swift */,
@@ -4457,6 +4460,7 @@
 				F58FECC38B7FB925CDED3283 /* AddProjectSheetHostTests.swift in Sources */,
 				9B324666A8AE9C76EDE759FA /* AgentDetectionServiceTests.swift in Sources */,
 				F9941B0DDB9D2A8C544E175C /* AllowlistedRemoteGit.swift in Sources */,
+				E6AF4D1751FF5BC6FC61C139 /* AntigravityDeployTests.swift in Sources */,
 				1F1807C3F71DD6B8D3FFFC1F /* AppIconAssetTests.swift in Sources */,
 				BDB3A276E3A31CAACE53E922 /* AppRuntimeBranchlessTests.swift in Sources */,
 				EE353E478B19FEA3CABF4363 /* AppRuntimeCommandReadinessTests.swift in Sources */,

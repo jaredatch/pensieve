@@ -76,6 +76,12 @@ struct AgentDetectionService: AgentDetectionServiceProtocol {
         case .hermes:
             return probe.directoryExists(at: home + "/.hermes")
                 || probe.executableExists(named: "hermes")
+        case .antigravity:
+            return probe.directoryExists(at: home + "/.gemini/config")
+                || probe.directoryExists(at: home + "/.gemini/antigravity-cli")
+                || probe.directoryExists(at: applications + "/Antigravity.app")
+                || probe.directoryExists(at: applications + "/Antigravity IDE.app")
+                || probe.executableExists(named: "agy")
         case .cursor:
             return probe.directoryExists(at: home + "/.cursor")
                 || probe.directoryExists(at: applications + "/Cursor.app")

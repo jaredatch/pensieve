@@ -15,7 +15,8 @@ enum TestPaths {
     static let deployPaths = DeployPaths(skillsDirectory: skillsDir,
         userSkillsDirectories: [.claudeCode: homeDirectory + "/.claude/skills", .grok: homeDirectory + "/.grok/skills",
             .codex: homeDirectory + "/.codex/skills", .openClaw: homeDirectory + "/.openclaw/skills",
-            .hermes: homeDirectory + "/.hermes/skills/pensieve"],
+            .hermes: homeDirectory + "/.hermes/skills/pensieve",
+            .antigravity: homeDirectory + "/.gemini/config/skills"],
         cursorUserRulesDirectory: homeDirectory + "/.cursor/rules")
     static let scanner = ImportScanner(fileService: FileService(),
         claudeSkillsDir: root + "/claude", grokSkillsDir: root + "/grok", cursorRulesDir: root + "/cursor",

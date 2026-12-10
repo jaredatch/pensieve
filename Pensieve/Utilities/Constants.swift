@@ -35,6 +35,7 @@ enum Constants {
     static var codexUserSkillsDir: String { PathConstants.codexUserSkillsDir }
     static var openClawUserSkillsDir: String { PathConstants.openClawUserSkillsDir }
     static var hermesUserSkillsDir: String { PathConstants.hermesUserSkillsDir }
+    static var antigravityUserSkillsDir: String { PathConstants.antigravityUserSkillsDir }
     static var hermesDefaultCategory: String { PathConstants.hermesDefaultCategory }
     static var cursorUserRulesDir: String { PathConstants.cursorUserRulesDir }
     static var claudeCodeProjectSkillsRel: String { PathConstants.claudeCodeProjectSkillsRel }

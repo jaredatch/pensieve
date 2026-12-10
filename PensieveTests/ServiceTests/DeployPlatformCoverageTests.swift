@@ -53,4 +53,19 @@ final class DeployPlatformCoverageTests: XCTestCase {
         XCTAssertEqual(paths.deployPaths.userSkillsRoot(for: .openClaw), home + "/.openclaw/skills")
         XCTAssertEqual(paths.deployPaths.userSkillsRoot(for: .hermes), home + "/.hermes/skills/pensieve")
     }
+
+    func testAntigravityDeploysToItsConfigSkillsFolder() {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let expectedRoot = home + "/.gemini/config/skills"
+        XCTAssertEqual(PathConstants.antigravityUserSkillsDir, expectedRoot)
+        XCTAssertEqual(paths.deployPaths.userSkillsRoot(for: .antigravity), expectedRoot)
+        XCTAssertEqual(
+            paths.deployPaths.linkPath(directoryName: "example-skill", platform: .antigravity, projectPath: nil),
+            expectedRoot + "/example-skill"
+        )
+        XCTAssertEqual(
+            paths.deployPaths.targetPath(directoryName: "example-skill", platform: .antigravity, projectPath: nil),
+            paths.skillsDir + "/example-skill"
+        )
+    }
 }

@@ -156,7 +156,8 @@ final class GrokDeployTests: XCTestCase {
             .grok: home + "/.grok/skills",
             .codex: home + "/.codex/skills",
             .openClaw: home + "/.openclaw/skills",
-            .hermes: home + "/.hermes/skills/pensieve"
+            .hermes: home + "/.hermes/skills/pensieve",
+            .antigravity: home + "/.gemini/config/skills"
         ]
         XCTAssertEqual(
             Set(literalUserRoots.keys),
