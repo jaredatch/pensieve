@@ -92,11 +92,14 @@ final class PensieveAppDelegate: NSObject, NSApplicationDelegate {
         hasVisibleWindows flag: Bool
     ) -> Bool {
         // A minimized main window is not "visible" to AppKit; restore it rather than open a second one.
+        // Return false only when Pensieve brought a main window forward or ran its open action;
+        // otherwise return true so AppKit's default still opens a window.
+        var handled = true
         WindowPolicy.showMainWindow(among: sender.windows) {
-            runtime?.openMainWindow()
+            handled = runtime?.openMainWindow() ?? false
         }
         sender.activate(ignoringOtherApps: true)
-        return true
+        return !handled
     }
 
     func applicationWillTerminate(_ notification: Notification) {
