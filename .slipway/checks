@@ -1,0 +1,3 @@
+paths = Pensieve/PensieveAppDelegate.swift Pensieve/AppRuntime.swift PensieveTests/AppTests/ Pensieve.xcodeproj/project.pbxproj
+check.dock = tests PensieveTests/DockReopenTests/testDockClickAfterClosingTheWindowLeavesOneMainWindow
+mutation.dock = .slipway/mutations/dock.patch
