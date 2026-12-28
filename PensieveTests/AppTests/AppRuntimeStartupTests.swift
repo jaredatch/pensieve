@@ -86,7 +86,7 @@ final class AppRuntimeStartupTests: XCTestCase {
         }
         visible.forEach { $0.animationBehavior = .none; $0.orderOut(nil) }
         delegate.runtime = runtime
-        XCTAssertTrue(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false))
+        XCTAssertFalse(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false))
         XCTAssertEqual(opened, 1, "Dock reopening must reach the pre-registered window action")
         runtime.openMainWindow()
         XCTAssertEqual(opened, 2, "the menu bar shares that action")

@@ -61,10 +61,10 @@ final class PensieveAppInstallPathsTests: XCTestCase {
             changes.close()
         }
         XCTAssertNil(WindowPolicy.mainWindow(among: NSApp.windows))
-        XCTAssertTrue(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: true))
+        XCTAssertFalse(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: true))
         XCTAssertEqual(opened, 1, "Dock reopen must restore main even when the review window is visible")
         XCTAssertTrue(changes.isVisible)
-        XCTAssertTrue(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: true))
+        XCTAssertFalse(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: true))
         XCTAssertEqual(opened, 1, "A second Dock click must reuse the existing main window")
     }
 

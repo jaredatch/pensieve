@@ -209,8 +209,9 @@ final class AppRuntime {
     }
 
     func registerOpenMainWindowAction(_ action: @escaping () -> Void) { openMainWindowAction = action }
-
-    func openMainWindow() { openMainWindowAction?() }
+    @discardableResult func openMainWindow() -> Bool {
+        guard let openMainWindowAction else { return false }; openMainWindowAction(); return true
+    }
 
     var lastUpdateCheckStartedAt: Date? {
         let timestamp = defaults.double(forKey: UpdateCheckSchedule.lastAutoCheckAtKey)
