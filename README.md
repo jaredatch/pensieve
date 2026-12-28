@@ -1,0 +1,1 @@
+Files attached to this repo's issues by script/gh-attach.sh, one folder per issue. No code lives here.
