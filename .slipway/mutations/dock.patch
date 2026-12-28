@@ -1,0 +1,19 @@
+diff --git a/Pensieve/PensieveAppDelegate.swift b/Pensieve/PensieveAppDelegate.swift
+index effc3c91..be69c46b 100644
+--- a/Pensieve/PensieveAppDelegate.swift
++++ b/Pensieve/PensieveAppDelegate.swift
+@@ -94,12 +94,11 @@ final class PensieveAppDelegate: NSObject, NSApplicationDelegate {
+         // A minimized main window is not "visible" to AppKit; restore it rather than open a second one.
+         // Return false only when Pensieve brought a main window forward or ran its open action;
+         // otherwise return true so AppKit's default still opens a window.
+-        var handled = true
+         WindowPolicy.showMainWindow(among: sender.windows) {
+-            handled = runtime?.openMainWindow() ?? false
++            _ = runtime?.openMainWindow()
+         }
+         sender.activate(ignoringOtherApps: true)
+-        return !handled
++        return true
+     }
+ 
+     func applicationWillTerminate(_ notification: Notification) {
