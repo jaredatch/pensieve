@@ -29,14 +29,17 @@ final class DeploymentsMachineSanitizationTests: XCTestCase {
 
         XCTAssertEqual(machine.name.count, 80)
         XCTAssertTrue(machine.name.hasSuffix("…"))
-        XCTAssertTrue(machine.description.contains(machine.name))
         XCTAssertEqual(machine.rows[0].note, "Turned on from " + machine.name)
         XCTAssertEqual(project.name.count, 80)
         XCTAssertTrue(project.name.hasSuffix("…"))
         let sanitizedPath = PublishedStringSanitizer.path(path)
         XCTAssertEqual(sanitizedPath.count, 256)
         XCTAssertEqual(project.caption, machine.name + " · " + sanitizedPath)
-        for value in [machine.name, machine.description, machine.rows[0].note ?? "", project.name, project.caption] {
+        let values = [
+            machine.name, machine.rows[0].note ?? "", project.name, project.caption,
+            project.platforms.first?.note ?? ""
+        ]
+        for value in values {
             XCTAssertFalse(value.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) })
             XCTAssertFalse(value.contains("\u{202E}"))
             XCTAssertFalse(value.contains("\u{2067}"))

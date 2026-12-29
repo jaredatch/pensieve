@@ -10,7 +10,8 @@ extension DeploymentsPresentation {
     struct MachineSection: Equatable, Identifiable {
         let id: String
         let name: String
-        let description: String
+        let allPlatformsOn: Bool
+        let syncNote: String?
         let emptyText: String?
         let rows: [PlatformRow]
     }
@@ -28,31 +29,46 @@ extension DeploymentsPresentation {
         })
     }
 
+    static func allPlatformsMachines(_ rows: [MachineDeployIntent], skillSlug: String) -> Set<String> {
+        Set(rows.compactMap { row in
+            row.skillSlug == skillSlug && row.isAllPlatformsRule ? row.machineID : nil
+        })
+    }
+
     static func remoteContent(
         skillSlug: String,
         machineStates: [MachineState],
         localMachineID: String?,
         intents: Set<IntentFact>,
+        allPlatformsMachines: Set<String> = [],
         heldRetractions: Set<RemoteDeployKey>
     ) -> RemoteContent {
         guard let localMachineID else { return RemoteContent(machines: [], projects: []) }
-        let facts = RemoteFacts(intents: intents, heldRetractions: heldRetractions)
+        let facts = RemoteFacts(
+            intents: intents,
+            allPlatformsMachines: allPlatformsMachines,
+            heldRetractions: heldRetractions
+        )
         let states = machineStates.filter { $0.machineID != localMachineID }.map {
             RemoteMachine($0, skillSlug: skillSlug)
         }
             .sorted(by: remoteMachinePrecedes)
-        let machines = states.map { machine -> MachineSection in
+        var machines: [MachineSection] = []
+        var projects: [ProjectRow] = []
+        for machine in states {
             let rows = remoteMachineRows(skillSlug: skillSlug, machine: machine, facts: facts)
-            return MachineSection(
+            let machineProjects = remoteProjects(skillSlug: skillSlug, machine: machine, facts: facts)
+            let allPlatforms = facts.allPlatformsMachines.contains(machine.state.machineID)
+            let needsSync = remoteNeedsSync(machine: machine, wholeMacRows: rows, projects: machineProjects)
+            machines.append(MachineSection(
                 id: machine.state.machineID,
                 name: machine.name,
-                description: "Every project on \(machine.name). Changes apply the next time it syncs.",
+                allPlatformsOn: allPlatforms,
+                syncNote: needsSync ? remoteSyncNote : nil,
                 emptyText: rows.isEmpty ? noAgents : nil,
                 rows: rows
-            )
-        }
-        let projects = states.flatMap { machine in
-            remoteProjects(skillSlug: skillSlug, machine: machine, facts: facts)
+            ))
+            projects.append(contentsOf: machineProjects)
         }
         return RemoteContent(machines: machines, projects: projects)
     }
@@ -101,6 +117,7 @@ private extension DeploymentsPresentation {
 
     struct RemoteFacts {
         let intents: Set<IntentFact>
+        let allPlatformsMachines: Set<String>
         let heldRetractions: Set<RemoteDeployKey>
     }
 
@@ -121,8 +138,12 @@ private extension DeploymentsPresentation {
         facts: RemoteFacts
     ) -> [PlatformRow] {
         let platforms = Set(machine.state.agents.compactMap(PlatformTarget.init(rawValue:)))
+        let allPlatforms = facts.allPlatformsMachines.contains(machine.state.machineID)
         return PlatformTarget.allCases.filter(platforms.contains).map { platform in
-            remoteRow(
+            if allPlatforms {
+                return PlatformRow(platform: platform, isOn: true, isEnabled: false)
+            }
+            return remoteRow(
                 skillSlug: skillSlug, machine: machine, platform: platform, projectKey: nil,
                 inherited: false, facts: facts
             )
@@ -136,11 +157,12 @@ private extension DeploymentsPresentation {
     ) -> [ProjectRow] {
         let platforms = Set(machine.state.agents.compactMap(PlatformTarget.init(rawValue:)))
         let supported = PlatformTarget.allCases.filter { platforms.contains($0) && $0.supportsProjectScope }
+        let allPlatforms = facts.allPlatformsMachines.contains(machine.state.machineID)
         let wholeMacStates = Dictionary(uniqueKeysWithValues: supported.map { platform in
-            (platform, remoteState(
+            (platform, allPlatforms ? true : remoteState(
                 skillSlug: skillSlug, machine: machine, platform: platform, projectKey: nil,
                 facts: facts
-            ))
+            ).isOn)
         })
         var seen: Set<String> = []
         return machine.state.projects.compactMap { project -> ProjectRow? in
@@ -152,7 +174,7 @@ private extension DeploymentsPresentation {
             let rows = supported.map { platform -> PlatformRow in
                 return remoteRow(
                     skillSlug: skillSlug, machine: machine, platform: platform,
-                    projectKey: project.identityKey, inherited: wholeMacStates[platform]?.isOn == true,
+                    projectKey: project.identityKey, inherited: wholeMacStates[platform] == true,
                     facts: facts
                 )
             }
@@ -164,6 +186,27 @@ private extension DeploymentsPresentation {
                 platforms: rows
             )
         }
+    }
+
+    static func remoteNeedsSync(
+        machine: RemoteMachine,
+        wholeMacRows: [PlatformRow],
+        projects: [ProjectRow]
+    ) -> Bool {
+        for row in wholeMacRows {
+            let reported = machine.publishedDeploys.contains(PublishedDeploy(platform: row.platform, projectKey: nil))
+            if row.isOn != reported { return true }
+        }
+        for project in projects {
+            guard case let .remote(_, projectKey) = project.id else { continue }
+            for row in project.platforms where !row.inherited {
+                let reported = machine.publishedDeploys.contains(
+                    PublishedDeploy(platform: row.platform, projectKey: projectKey)
+                )
+                if row.isOn != reported { return true }
+            }
+        }
+        return false
     }
 
     static func remoteRow(

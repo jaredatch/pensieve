@@ -109,9 +109,10 @@ final class DeploymentsPresentationTests: XCTestCase {
     }
 
     func testCopyIsTheDesignsCopy() {
+        XCTAssertEqual(DeploymentsPresentation.allPlatformsLabel, "All platforms")
         XCTAssertEqual(
-            DeploymentsPresentation.thisMacDescription,
-            "Turn on a platform to make this skill available in every project on this Mac."
+            DeploymentsPresentation.remoteSyncNote,
+            "Changes apply the next time it syncs."
         )
         XCTAssertEqual(
             DeploymentsPresentation.projectsDescription,
