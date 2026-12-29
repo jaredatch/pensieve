@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation.swift b/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation.swift
+--- a/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation.swift
++++ b/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation.swift
+@@ -72,9 +72,6 @@
+         allPlatforms: Bool = false
+     ) -> [PlatformRow] {
+         installed.map {
+-            if allPlatforms {
+-                return PlatformRow(platform: $0, isOn: true, isEnabled: false)
+-            }
+             return PlatformRow(platform: $0, isOn: status[$0] ?? false, isEnabled: statusIsCurrent)
+         }
+     }

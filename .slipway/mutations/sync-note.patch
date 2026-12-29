@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation+Machines.swift b/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation+Machines.swift
+--- a/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation+Machines.swift
++++ b/Pensieve/Views/SkillViews/Detail/DeploymentsPresentation+Machines.swift
+@@ -62,7 +62,7 @@
+                 id: machine.state.machineID,
+                 name: machine.name,
+                 allPlatformsOn: allPlatforms,
+-                syncNote: needsSync ? remoteSyncNote : nil,
++                syncNote: remoteSyncNote,
+                 emptyText: rows.isEmpty ? noAgents : nil,
+                 rows: rows
+             ))

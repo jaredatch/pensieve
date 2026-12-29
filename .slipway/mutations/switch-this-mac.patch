@@ -1,0 +1,21 @@
+diff --git a/Pensieve/Services/DeployMutationService+AllPlatforms.swift b/Pensieve/Services/DeployMutationService+AllPlatforms.swift
+--- a/Pensieve/Services/DeployMutationService+AllPlatforms.swift
++++ b/Pensieve/Services/DeployMutationService+AllPlatforms.swift
+@@ -85,17 +85,6 @@
+         }
+         var existingKeys = Set(rows.map(\.key))
+         var mutated = false
+-        for platform in platformVM.installedPlatforms() {
+-            guard platformVM.isDeployed(skill: skill, platform: platform, target: .userWide) else { continue }
+-            let key = MachineDeployIntent.makeKey(
+-                machineID: machineID, skillSlug: slug, platformRaw: platform.rawValue, projectKey: nil
+-            )
+-            guard existingKeys.insert(key).inserted else { continue }
+-            context.insert(MachineDeployIntent(
+-                machineID: machineID, skillSlug: slug, platformRaw: platform.rawValue
+-            ))
+-            mutated = true
+-        }
+         if existingKeys.insert(ruleKey).inserted {
+             context.insert(MachineDeployIntent(
+                 machineID: machineID, skillSlug: slug, platformRaw: MachineDeployIntent.allPlatformsRaw

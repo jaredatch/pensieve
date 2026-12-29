@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Views/SkillViews/Detail/SkillDeploymentsTab.swift b/Pensieve/Views/SkillViews/Detail/SkillDeploymentsTab.swift
+--- a/Pensieve/Views/SkillViews/Detail/SkillDeploymentsTab.swift
++++ b/Pensieve/Views/SkillViews/Detail/SkillDeploymentsTab.swift
+@@ -72,7 +72,7 @@
+     }
+ 
+     var body: some View {
+-        let allPlatforms = DeploymentsPresentation.allPlatformsMachines(intentRows, skillSlug: skill.directoryName)
++        let allPlatforms: Set<String> = []
+         let localAllPlatforms = localMachineID.map(allPlatforms.contains) ?? false
+         let macSection = DeploymentsPresentation.macSection(
+             installed: platformVM.deployablePlatforms(forProject: false),

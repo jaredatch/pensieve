@@ -1,0 +1,12 @@
+diff --git a/Pensieve/Services/IntentReconciler.swift b/Pensieve/Services/IntentReconciler.swift
+--- a/Pensieve/Services/IntentReconciler.swift
++++ b/Pensieve/Services/IntentReconciler.swift
+@@ -156,7 +156,7 @@
+             guard row.projectID == nil else { return nil }
+             return UserPair(skillID: row.skillID, platformRaw: row.platformRaw)
+         })
+-        let realized = current.intersection(desired).filter { pair in
++        let realized = desired.filter { pair in
+             guard let skill = state.skillByID[pair.skillID],
+                   let platform = PlatformTarget(rawValue: pair.platformRaw) else { return true }
+             return platformVM.isRealized(skill: skill, platform: platform)

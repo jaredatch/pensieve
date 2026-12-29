@@ -1,0 +1,16 @@
+diff --git a/Pensieve/Services/IntentReconciler.swift b/Pensieve/Services/IntentReconciler.swift
+--- a/Pensieve/Services/IntentReconciler.swift
++++ b/Pensieve/Services/IntentReconciler.swift
+@@ -174,12 +174,6 @@
+         for intent in state.intents where intent.machineID == machineID && intent.projectKey == nil {
+             guard let skill = state.skillBySlug[intent.skillSlug] else { continue }
+             if intent.isAllPlatformsRule {
+-                for platform in installed {
+-                    let pair = UserPair(skillID: skill.id, platformRaw: platform.rawValue)
+-                    if selectedUserPairs?.contains(pair) ?? true {
+-                        desired.insert(pair)
+-                    }
+-                }
+                 continue
+             }
+             guard let platform = PlatformTarget(rawValue: intent.platformRaw),

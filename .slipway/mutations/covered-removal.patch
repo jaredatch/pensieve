@@ -1,0 +1,30 @@
+diff --git a/Pensieve/Services/DeployMutationService+AllPlatforms.swift b/Pensieve/Services/DeployMutationService+AllPlatforms.swift
+--- a/Pensieve/Services/DeployMutationService+AllPlatforms.swift
++++ b/Pensieve/Services/DeployMutationService+AllPlatforms.swift
+@@ -64,10 +64,7 @@
+         target: DeployTarget,
+         rows: [MachineDeployIntent]
+     ) -> Bool {
+-        guard target.project == nil else { return false }
+-        let key = MachineDeployIntent.makeAllPlatformsKey(machineID: machineID, skillSlug: skillSlug)
+-        guard rows.contains(where: { $0.key == key }) else { return false }
+-        return platformVM.installedPlatforms().contains(platform)
++        false
+     }
+ 
+     private func mutateLocalAllPlatforms(
+diff --git a/Pensieve/Services/DeployMutationService+Persistence.swift b/Pensieve/Services/DeployMutationService+Persistence.swift
+--- a/Pensieve/Services/DeployMutationService+Persistence.swift
++++ b/Pensieve/Services/DeployMutationService+Persistence.swift
+@@ -146,10 +146,6 @@
+         target: DeployTarget,
+         context: ModelContext
+     ) throws -> Set<String> {
+-        guard !selected, target.project == nil, let localID = try? dependencies.identity.identifier() else {
+-            return []
+-        }
+-        let rows = try context.fetch(FetchDescriptor<MachineDeployIntent>())
+-        return Set(rows.compactMap { $0.machineID == localID && $0.isAllPlatformsRule ? $0.skillSlug : nil })
++        []
+     }
+ }

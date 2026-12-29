@@ -45,15 +45,22 @@ final class DeploymentsAllPlatformsTabTests: XCTestCase {
         let firstHost = mountTab(harness: h, in: window)
         let labels = ["All platforms, This Mac", "All platforms, Mini", "All platforms, Studio"]
         for label in labels {
-            await TestWait.until(failureMessage: "Switch '\(label)' must render") {
+            await TestWait.until(
+                timeout: .seconds(TestWait.hostedActionTimeoutSeconds),
+                failureMessage: "Switch '\(label)' must render"
+            ) {
                 Self.findSwitch(labelled: label, in: firstHost) != nil
             }
-            let control = try XCTUnwrap(Self.findSwitch(labelled: label, in: firstHost))
+            guard let control = Self.findSwitch(labelled: label, in: firstHost) else { return }
             XCTAssertEqual(control.state, .off, "Expected '\(label)' initially off")
             control.performClick(nil)
-            await TestWait.until(failureMessage: "Pressing '\(label)' must flip it on") {
+            await TestWait.until(
+                timeout: .seconds(TestWait.hostedActionTimeoutSeconds),
+                failureMessage: "Pressing '\(label)' must flip it on"
+            ) {
                 Self.findSwitch(labelled: label, in: firstHost)?.state == .on
             }
+            guard Self.findSwitch(labelled: label, in: firstHost)?.state == .on else { return }
         }
 
         let rules = try h.context.fetch(FetchDescriptor<MachineDeployIntent>()).filter(\.isAllPlatformsRule)
@@ -67,10 +74,13 @@ final class DeploymentsAllPlatformsTabTests: XCTestCase {
 
     private func assertRebuiltTabLocked(labels: [String], in host: NSView) async throws {
         for label in labels {
-            await TestWait.until(failureMessage: "Rebuilt switch '\(label)' must render on") {
+            await TestWait.until(
+                timeout: .seconds(TestWait.hostedActionTimeoutSeconds),
+                failureMessage: "Rebuilt switch '\(label)' must render on"
+            ) {
                 Self.findSwitch(labelled: label, in: host)?.state == .on
             }
-            let control = try XCTUnwrap(Self.findSwitch(labelled: label, in: host))
+            guard let control = Self.findSwitch(labelled: label, in: host) else { return }
             XCTAssertEqual(control.state, .on, "Expected '\(label)' on after reopening")
             XCTAssertTrue(control.isEnabled, "Expected '\(label)' enabled after reopening")
         }

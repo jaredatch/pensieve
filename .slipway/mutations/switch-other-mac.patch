@@ -1,0 +1,11 @@
+diff --git a/Pensieve/Services/DeployMutationService+AllPlatforms.swift b/Pensieve/Services/DeployMutationService+AllPlatforms.swift
+--- a/Pensieve/Services/DeployMutationService+AllPlatforms.swift
++++ b/Pensieve/Services/DeployMutationService+AllPlatforms.swift
+@@ -158,6 +158,6 @@
+                 machineID: machineID, skillSlug: skillSlug, platformRaw: platform.rawValue, projectKey: nil
+             )
+         }
+-        return (true, holds)
++        return (true, [])
+     }
+ }

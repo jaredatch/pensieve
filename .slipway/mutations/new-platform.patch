@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Services/PostSyncConvergence.swift b/Pensieve/Services/PostSyncConvergence.swift
+--- a/Pensieve/Services/PostSyncConvergence.swift
++++ b/Pensieve/Services/PostSyncConvergence.swift
+@@ -49,8 +49,7 @@
+ 
+     func run(after result: SyncCycleResult) {
+         guard case let .synced(_, _, _, headAdvanced, _) = result else { return }
+-        let platformsChanged = refreshPlatforms()
+-        runSuccessfulCycle(runLedgerReconcilers: headAdvanced || platformsChanged)
++        runSuccessfulCycle(runLedgerReconcilers: headAdvanced)
+     }
+ 
+     func runAfterLaunchIngest() {
