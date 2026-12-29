@@ -355,11 +355,11 @@ The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280
 
 Deployments uses a `VStack` of full-width Settings-style group boxes built from custom primitives (so the boxes share the detail column's 16 pt edges):
 
-- **This Mac** lists each installed agent with its 20 pt brand tile, name, and mini switch. A switch deploys the skill to every project on this Mac through that agent's machine-level location.
-- **Other Macs** each get their own section (when they have published state) with agent switches that write deploy intent for that Mac's next sync.
+- **This Mac** starts with an `All platforms` switch row, followed by each installed agent with its 20 pt brand tile, name, and mini switch. Turning on an agent deploys the skill to every project on this Mac through that agent's machine-level location; turning on `All platforms` locks every agent row on and deploys to any new agent detected later.
+- **Other Macs** each get their own section (when they have published state), also starting with an `All platforms` switch row above their reported agents. `Changes apply the next time it syncs.` appears at the leading edge of that first row only while a shown switch for that Mac differs from its last published report.
 - **Projects** lists registered local projects alongside remote projects published by other Macs as disclosure rows. Opening one shows the project-capable agents with a switch for each. The footer opens Add Project.
 
-A whole-Mac deploy turns that agent's switch on and disabled under that Mac's projects (`On for every project on this Mac` for local projects, or `On for every project on <Mac>` for remote projects); turning off the Mac's switch reveals each project's own state again. On another Mac, a published deploy with no standing intent also reads on and disabled with `Turned on from <Mac>`. A collapsed project row shows the marks for its active agents, or `Not deployed` when none are active.
+A whole-Mac deploy (or an active `All platforms` rule) turns that agent's switch on and disabled under that Mac's projects (`On for every project on this Mac` for local projects, or `On for every project on <Mac>` for remote projects); turning off the Mac's switch reveals each project's own state again. On another Mac, a published deploy with no standing intent also reads on and disabled with `Turned on from <Mac>`. A collapsed project row shows the marks for its active agents, or `Not deployed` when none are active.
 
 Brand tiles are 20 × 20 pt with a 5 pt radius, the mark at 12 pt, and an 8 % inside hairline. Brand-tile colors are the single exception to semantic-only chrome. They identify the agents: Claude Code terracotta, OpenClaw red, Codex white, Cursor, Grok, and Antigravity black, and Hermes on system gray.
 
