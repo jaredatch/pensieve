@@ -14,8 +14,8 @@ final class DeploymentsMachinePresentationTests: XCTestCase {
         let content = remoteContent(states: [zeta, own, alpha])
 
         XCTAssertEqual(content.machines.map(\.name), ["Alpha", "Zeta"])
-        XCTAssertEqual(content.machines[0].description,
-                       "Every project on Alpha. Changes apply the next time it syncs.")
+        XCTAssertFalse(content.machines[0].allPlatformsOn)
+        XCTAssertNil(content.machines[0].syncNote)
         XCTAssertTrue(content.machines[0].rows.isEmpty)
         XCTAssertEqual(content.machines[1].rows.map(\.platform), [.claudeCode, .codex])
         XCTAssertFalse(content.machines.contains { $0.id == localID })
@@ -333,7 +333,8 @@ extension DeploymentsMachinePresentationTests {
         let content = remoteContent(states: [remote])
 
         XCTAssertEqual(content.machines[0].name, "Mac")
-        XCTAssertEqual(content.machines[0].description, "Every project on Mac. Changes apply the next time it syncs.")
+        XCTAssertFalse(content.machines[0].allPlatformsOn)
+        XCTAssertNil(content.machines[0].syncNote)
         XCTAssertEqual(content.projects.map(\.name), ["visible-fallback"])
         XCTAssertEqual(Set(content.projects.map(\.caption)), ["Mac"])
     }

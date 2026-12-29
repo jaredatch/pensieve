@@ -72,10 +72,13 @@ struct SkillDeploymentsTab: View {
     }
 
     var body: some View {
+        let allPlatforms = DeploymentsPresentation.allPlatformsMachines(intentRows, skillSlug: skill.directoryName)
+        let localAllPlatforms = localMachineID.map(allPlatforms.contains) ?? false
         let macSection = DeploymentsPresentation.macSection(
             installed: platformVM.deployablePlatforms(forProject: false),
             status: snapshot.macStatus,
-            statusIsCurrent: statusIsCurrent
+            statusIsCurrent: statusIsCurrent,
+            allPlatforms: localAllPlatforms
         )
         let facts = DeploymentsPresentation.intentFacts(intentRows, skillSlug: skill.directoryName)
         let remote = DeploymentsPresentation.remoteContent(
@@ -83,6 +86,7 @@ struct SkillDeploymentsTab: View {
             machineStates: machineStates,
             localMachineID: localMachineID,
             intents: facts,
+            allPlatformsMachines: allPlatforms,
             heldRetractions: intentModel.dependencies.remoteRetractions.held
         )
         let localProjectRows = DeploymentsPresentation.projectRows(

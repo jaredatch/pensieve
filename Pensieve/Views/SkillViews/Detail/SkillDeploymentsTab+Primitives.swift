@@ -39,6 +39,40 @@ extension SkillDeploymentsTab {
             }
     }
 
+    func allPlatformsRow(
+        isOn: Bool,
+        isEnabled: Bool,
+        syncNote: String?,
+        accessibilityLabel: String,
+        onChange: @escaping (Bool) -> Void
+    ) -> some View {
+        HStack(spacing: Spacing.md) {
+            if let syncNote {
+                Text(syncNote)
+                    .font(DesignTokens.groupDescription)
+                    .foregroundStyle(DesignTokens.groupDescriptionColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            Spacer(minLength: 0)
+            Toggle(isOn: Binding(get: { isOn }, set: onChange)) {
+                Text(DeploymentsPresentation.allPlatformsLabel)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .disabled(!isEnabled)
+            .accessibilityLabel(accessibilityLabel)
+        }
+        .padding(.leading, DesignTokens.groupLeadingInset)
+        .padding(.trailing, DesignTokens.groupTrailingInset)
+        .frame(height: DesignTokens.groupRowHeight)
+        .overlay(alignment: .bottom) { separator() }
+    }
+
     func platformToggle(
         _ row: DeploymentsPresentation.PlatformRow,
         nested: Bool = false,

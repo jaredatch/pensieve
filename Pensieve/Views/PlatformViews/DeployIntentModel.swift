@@ -51,6 +51,21 @@ final class DeployIntentModel {
         return result
     }
 
+    @discardableResult
+    func setAllPlatforms(_ enabled: Bool, skill: Skill, context: ModelContext) throws -> BatchResult {
+        let result = try reportErrors {
+            try service.setAllPlatforms(enabled, skill: skill, context: context)
+        }
+        presentFailures(result)
+        return result
+    }
+
+    func setRemoteAllPlatforms(_ enabled: Bool, machineID: String, skill: Skill, context: ModelContext) throws {
+        try reportErrors {
+            try service.setRemoteAllPlatforms(enabled, machineID: machineID, skill: skill, context: context)
+        }
+    }
+
     func setProjectSelection(_ selected: Bool, skills: [Skill], platforms: Set<PlatformTarget>,
                              project: Project, context: ModelContext) throws -> DeployIntentApplyOutcome {
         let outcome = try reportErrors {

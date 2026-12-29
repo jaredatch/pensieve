@@ -77,7 +77,7 @@ By default, every skill row shows its name, its recorded deployment summary on t
 A skill's detail is a header (name, where it came from, description, tags) over four tabs:
 
 - **Overview:** what the skill costs to load, what its folder holds, and where it's deployed on this Mac.
-- **Deployments:** a switch per agent, for this Mac, each registered project, and (once sync is set up) your other Macs.
+- **Deployments:** This Mac, each other Mac with sync set up, and Projects. Each Mac's card starts with an **All platforms** switch (so a skill stays deployed to every agent installed there, including agents you install later), followed by a switch per agent.
 - **Content:** switch between **Rendered** and **Source**. Rendered displays the skill's frontmatter in a table above the markdown. Source opens the full `SKILL.md` file — including syntax-highlighted YAML frontmatter — in a code editor. On save, Pensieve checks that the frontmatter parses and keeps a non-empty `name` and `description`; changing `name` in Source won't save (use Rename… instead). Nothing is saved until you press Save or `Cmd+S`, and leaving with unsaved changes asks first.
 - **History:** for skills you wrote, the versions saved in your sync repo, newest first — **View Diff** opens the View Changes window to compare a version with your current copy, and **Restore This Version…** puts it back. For skills linked to GitHub, History shows upstream commits instead, with **View Diff**, **View Edits** for local changes, and **Update to This** on eligible rows (no Restore This Version…).
 
@@ -101,7 +101,7 @@ Seven agents ship today:
 | Antigravity | symlink | `~/.gemini/config/skills/{name}/` |
 | Cursor | compiled `.mdc` | `~/.cursor/rules/{name}.mdc` |
 
-Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`). Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Grok, Codex, and Cursor support project-scoped deploys, while OpenClaw, Hermes, and Antigravity are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
+Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`), and re-checks them on every successful sync so newly installed agents show up without restarting. Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Grok, Codex, and Cursor support project-scoped deploys, while OpenClaw, Hermes, and Antigravity are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
 
 ### Projects and categories
 

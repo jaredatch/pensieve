@@ -8,8 +8,9 @@ protocol PostSyncConverging {
 }
 
 /// Main-actor reconciliation after launch ingestion and successful resident sync cycles.
-/// Deploy self-healing runs after every success; ledger-driven fan-out runs only when repository HEAD
-/// advanced, using a newly-created context so sibling-context saves cannot be hidden by registered rows.
+/// Deploy self-healing runs after every success; ledger-driven fan-out runs when repository HEAD
+/// advanced or detected platforms changed, using a newly-created context so sibling-context saves
+/// cannot be hidden by registered rows.
 @MainActor
 final class PostSyncConvergence: PostSyncConverging {
     typealias ContextFactory = @MainActor () -> ModelContext
@@ -23,6 +24,7 @@ final class PostSyncConvergence: PostSyncConverging {
     private let auditLog: (_ category: String, _ detail: String) -> Void
     /// Fires after each convergence pass; AppRuntime refreshes the deploy index here (PLAN-29).
     private let didConverge: () -> Void
+    private let refreshPlatforms: () -> Bool
 
     init(
         root: String,
@@ -32,7 +34,8 @@ final class PostSyncConvergence: PostSyncConverging {
         intentReconciler: IntentReconcilerProtocol,
         auditLog: @escaping (_ category: String, _ detail: String) -> Void,
         didConverge: @escaping () -> Void = {},
-        removedSkillCleanup: RemovedSkillCleaning? = nil
+        removedSkillCleanup: RemovedSkillCleaning? = nil,
+        refreshPlatforms: @escaping () -> Bool = { false }
     ) {
         self.root = root
         self.deployReconciler = deployReconciler
@@ -42,14 +45,17 @@ final class PostSyncConvergence: PostSyncConverging {
         self.removedSkillCleanup = removedSkillCleanup
         self.auditLog = auditLog
         self.didConverge = didConverge
+        self.refreshPlatforms = refreshPlatforms
     }
 
     func run(after result: SyncCycleResult) {
         guard case let .synced(_, _, _, headAdvanced, _) = result else { return }
-        runSuccessfulCycle(runLedgerReconcilers: headAdvanced)
+        let platformsChanged = refreshPlatforms()
+        runSuccessfulCycle(runLedgerReconcilers: headAdvanced || platformsChanged)
     }
 
     func runAfterLaunchIngest() {
+        _ = refreshPlatforms()
         runSuccessfulCycle(runLedgerReconcilers: true)
     }
 

@@ -142,6 +142,8 @@ protocol DeployMutationServicing: AnyObject {
                    platform: PlatformTarget, context: ModelContext) throws
     func set(_ selected: Bool, skill: Skill, platform: PlatformTarget, target: DeployTarget,
              context: ModelContext) throws -> BatchResult
+    func setAllPlatforms(_ enabled: Bool, skill: Skill, context: ModelContext) throws -> BatchResult
+    func setRemoteAllPlatforms(_ enabled: Bool, machineID: String, skill: Skill, context: ModelContext) throws
     func setProjectSelection(_ selected: Bool, skills: [Skill], platforms: Set<PlatformTarget>,
                              project: Project, context: ModelContext) throws -> DeployIntentApplyOutcome
     func setSelected(_ selected: Bool, machineID: String, skill: Skill, platform: PlatformTarget,

@@ -171,7 +171,7 @@ extension DeployMutationService {
             let slugs = Set(skills.map(\.directoryName))
             let platformRaws = Set(platforms.map(\.rawValue))
             try Self.validateSelection(machineIDs: machineIDs, slugs: slugs, platformRaws: platformRaws)
-            let persistence = try persistAndReconcile(localMachineID: localID, context: context) {
+            let deletesRows: () throws -> Bool = {
                 let rows = try context.fetch(FetchDescriptor<MachineDeployIntent>())
                 var mutated = false
                 for row in rows where row.projectKey == nil && machineIDs.contains(row.machineID)
@@ -181,10 +181,26 @@ extension DeployMutationService {
                 }
                 return mutated
             }
+            guard machineIDs.contains(localID) else {
+                try persistIntentOnly(localMachineID: localID, context: context, mutation: deletesRows)
+                return .intentOnly
+            }
+            let localPairs = skills.flatMap { skill in
+                platforms.map { platform in
+                    DeployMutationPair(
+                        skill: skill, platform: platform, machineID: localID, target: .userWide, isLocal: true
+                    )
+                }
+            }
+            let reconcile: (ModelContext) -> BatchResult = { [self] context in
+                dependencies.reconcileSelection?(localPairs, context) ?? dependencies.reconcile(context)
+            }
+            let persistence = try persistAndReconcile(
+                localMachineID: localID, context: context, reconcile: reconcile, mutation: deletesRows
+            )
             var reconciliation = persistence.reconciliation
-            guard machineIDs.contains(localID) else { return .intentOnly }
             if !persistence.mutated {
-                reconciliation.append(dependencies.reconcile(context))
+                reconciliation.append(reconcile(context))
             }
             return .localDeploy(realizeSelection(
                 false, skills: skills, platforms: Array(platforms), target: .userWide,

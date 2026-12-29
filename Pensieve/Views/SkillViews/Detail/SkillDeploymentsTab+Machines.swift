@@ -5,12 +5,14 @@ extension SkillDeploymentsTab {
         VStack(alignment: .leading, spacing: 0) {
             sectionTitle("This Mac")
             groupBox {
-                groupTextRow(
-                    DeploymentsPresentation.thisMacDescription,
-                    font: DesignTokens.groupDescription,
-                    color: DesignTokens.groupDescriptionColor,
-                    showsSeparator: true
-                )
+                allPlatformsRow(
+                    isOn: section.allPlatformsOn,
+                    isEnabled: section.allPlatformsEnabled,
+                    syncNote: nil,
+                    accessibilityLabel: "\(DeploymentsPresentation.allPlatformsLabel), This Mac"
+                ) { on in
+                    setLocalAllPlatforms(on)
+                }
                 platformRows(section.rows, emptyText: section.emptyText) { on, row in
                     setLocal(on, platform: row.platform, target: .userWide)
                 }
@@ -22,12 +24,14 @@ extension SkillDeploymentsTab {
         VStack(alignment: .leading, spacing: 0) {
             sectionTitle(machine.name)
             groupBox {
-                groupTextRow(
-                    machine.description,
-                    font: DesignTokens.groupDescription,
-                    color: DesignTokens.groupDescriptionColor,
-                    showsSeparator: true
-                )
+                allPlatformsRow(
+                    isOn: machine.allPlatformsOn,
+                    isEnabled: true,
+                    syncNote: machine.syncNote,
+                    accessibilityLabel: "\(DeploymentsPresentation.allPlatformsLabel), \(machine.name)"
+                ) { on in
+                    setRemoteAllPlatforms(on, machineID: machine.id)
+                }
                 platformRows(machine.rows, emptyText: machine.emptyText) { on, row in
                     setRemote(on, machineID: machine.id, projectKey: nil, platform: row.platform)
                 }
@@ -130,6 +134,22 @@ extension SkillDeploymentsTab {
                 on, machineID: machineID, projectKey: projectKey,
                 skill: skill, platform: platform, context: context
             )
+        } catch {
+            // The model retains the actionable error for this tab's alert.
+        }
+    }
+
+    func setLocalAllPlatforms(_ on: Bool) {
+        do {
+            _ = try intentModel.setAllPlatforms(on, skill: skill, context: context)
+        } catch {
+            // The model retains the actionable error for this tab's alert.
+        }
+    }
+
+    func setRemoteAllPlatforms(_ on: Bool, machineID: String) {
+        do {
+            try intentModel.setRemoteAllPlatforms(on, machineID: machineID, skill: skill, context: context)
         } catch {
             // The model retains the actionable error for this tab's alert.
         }

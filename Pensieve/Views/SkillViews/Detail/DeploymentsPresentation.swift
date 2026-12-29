@@ -10,6 +10,8 @@ enum DeploymentProjectID: Hashable {
 /// `(projects)`; `spec-2026-09-16.md` decisions 12–14).
 enum DeploymentsPresentation {
     struct MacSection: Equatable {
+        let allPlatformsOn: Bool
+        let allPlatformsEnabled: Bool
         let rows: [PlatformRow]
         let emptyText: String?
     }
@@ -48,7 +50,8 @@ enum DeploymentsPresentation {
         var summary: String? { deployedPlatforms.isEmpty ? "Not deployed" : nil }
     }
 
-    static let thisMacDescription = "Turn on a platform to make this skill available in every project on this Mac."
+    static let allPlatformsLabel = "All platforms"
+    static let remoteSyncNote = "Changes apply the next time it syncs."
     static let projectsDescription = "Turn on a platform for one project only. Works alongside This Mac."
     static let noProjects = "No projects yet."
     static let noAgents = "No supported agents detected"
@@ -64,24 +67,40 @@ enum DeploymentsPresentation {
     static func macRows(
         installed: [PlatformTarget],
         status: [PlatformTarget: Bool],
-        statusIsCurrent: Bool = true
+        statusIsCurrent: Bool = true,
+        allPlatforms: Bool = false
     ) -> [PlatformRow] {
         installed.map {
-            PlatformRow(platform: $0, isOn: status[$0] ?? false, isEnabled: statusIsCurrent)
+            if allPlatforms {
+                return PlatformRow(platform: $0, isOn: true, isEnabled: false)
+            }
+            return PlatformRow(platform: $0, isOn: status[$0] ?? false, isEnabled: statusIsCurrent)
         }
     }
 
     static func macSection(
         installed: [PlatformTarget],
         status: [PlatformTarget: Bool],
-        statusIsCurrent: Bool = true
+        statusIsCurrent: Bool = true,
+        allPlatforms: Bool = false
     ) -> MacSection {
-        let rows = macRows(installed: installed, status: status, statusIsCurrent: statusIsCurrent)
-        return macSection(rows: rows)
+        let rows = macRows(
+            installed: installed, status: status, statusIsCurrent: statusIsCurrent, allPlatforms: allPlatforms
+        )
+        return macSection(rows: rows, allPlatforms: allPlatforms, allPlatformsEnabled: statusIsCurrent)
     }
 
-    static func macSection(rows: [PlatformRow]) -> MacSection {
-        MacSection(rows: rows, emptyText: rows.isEmpty ? noAgents : nil)
+    static func macSection(
+        rows: [PlatformRow],
+        allPlatforms: Bool = false,
+        allPlatformsEnabled: Bool = true
+    ) -> MacSection {
+        MacSection(
+            allPlatformsOn: allPlatforms,
+            allPlatformsEnabled: allPlatformsEnabled,
+            rows: rows,
+            emptyText: rows.isEmpty ? noAgents : nil
+        )
     }
 
     static func projectRows(projects: [Project], projectPlatforms: [PlatformTarget],
