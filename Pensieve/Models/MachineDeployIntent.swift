@@ -21,6 +21,16 @@ final class MachineDeployIntent {
         self.projectKey = projectKey
     }
 
+    static let allPlatformsRaw = "all-platforms"
+
+    var isAllPlatformsRule: Bool {
+        projectKey == nil && platformRaw == Self.allPlatformsRaw
+    }
+
+    static func makeAllPlatformsKey(machineID: String, skillSlug: String) -> String {
+        makeKey(machineID: machineID, skillSlug: skillSlug, platformRaw: allPlatformsRaw, projectKey: nil)
+    }
+
     static func makeKey(
         machineID: String,
         skillSlug: String,

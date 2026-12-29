@@ -71,9 +71,16 @@ struct IntentReconciler: IntentReconcilerProtocol {
             return BatchResult.readFailure("deployment state", error: error)
         }
         let installed = Set(platformVM.installedPlatforms())
+        let selectedUserPairs = selection.map { pairs in
+            Set(pairs.compactMap { pair -> UserPair? in
+                guard pair.isLocal, pair.target.project == nil else { return nil }
+                return UserPair(skillID: pair.skill.id, platformRaw: pair.platform.rawValue)
+            })
+        }
         var aggregate = BatchResult()
         reconcileUserWide(
             machineID: machineID, state: state, installed: installed,
+            selectedUserPairs: selectedUserPairs,
             context: context, aggregate: &aggregate
         )
         reconcileProjects(
@@ -85,10 +92,21 @@ struct IntentReconciler: IntentReconcilerProtocol {
     }
 
     private func fetchState(context: ModelContext, selection: [DeployMutationPair]?) throws -> State {
-        let selectedKeys = selection.map { pairs in Set(pairs.filter(\.isLocal).map {
-            MachineDeployIntent.makeKey(machineID: $0.machineID, skillSlug: $0.skill.directoryName,
-                platformRaw: $0.platform.rawValue, projectKey: $0.target.project?.identityKey)
-        }) }
+        let selectedKeys = selection.map { pairs -> Set<String> in
+            var keys: Set<String> = []
+            for pair in pairs where pair.isLocal {
+                keys.insert(MachineDeployIntent.makeKey(
+                    machineID: pair.machineID, skillSlug: pair.skill.directoryName,
+                    platformRaw: pair.platform.rawValue, projectKey: pair.target.project?.identityKey
+                ))
+                if pair.target.project == nil {
+                    keys.insert(MachineDeployIntent.makeAllPlatformsKey(
+                        machineID: pair.machineID, skillSlug: pair.skill.directoryName
+                    ))
+                }
+            }
+            return keys
+        }
         let selectedPairs = selection.map { pairs in Set(pairs.filter(\.isLocal).map {
             BatchPairKey(skillID: $0.skill.id, platform: $0.platform, target: BatchPairTarget($0.target))
         }) }
@@ -127,10 +145,13 @@ struct IntentReconciler: IntentReconcilerProtocol {
         machineID: String,
         state: State,
         installed: Set<PlatformTarget>,
+        selectedUserPairs: Set<UserPair>?,
         context: ModelContext,
         aggregate: inout BatchResult
     ) {
-        let desired = desiredUserPairs(machineID: machineID, state: state, installed: installed)
+        let desired = desiredUserPairs(
+            machineID: machineID, state: state, installed: installed, selectedUserPairs: selectedUserPairs
+        )
         let current = Set(state.ledger.compactMap { row -> UserPair? in
             guard row.projectID == nil else { return nil }
             return UserPair(skillID: row.skillID, platformRaw: row.platformRaw)
@@ -147,14 +168,27 @@ struct IntentReconciler: IntentReconcilerProtocol {
     private func desiredUserPairs(
         machineID: String,
         state: State,
-        installed: Set<PlatformTarget>
+        installed: Set<PlatformTarget>,
+        selectedUserPairs: Set<UserPair>?
     ) -> Set<UserPair> {
         var desired: Set<UserPair> = []
         for intent in state.intents where intent.machineID == machineID && intent.projectKey == nil {
-            guard let skill = state.skillBySlug[intent.skillSlug],
-                  let platform = PlatformTarget(rawValue: intent.platformRaw),
+            guard let skill = state.skillBySlug[intent.skillSlug] else { continue }
+            if intent.isAllPlatformsRule {
+                for platform in installed {
+                    let pair = UserPair(skillID: skill.id, platformRaw: platform.rawValue)
+                    if selectedUserPairs?.contains(pair) ?? true {
+                        desired.insert(pair)
+                    }
+                }
+                continue
+            }
+            guard let platform = PlatformTarget(rawValue: intent.platformRaw),
                   installed.contains(platform) else { continue }
-            desired.insert(UserPair(skillID: skill.id, platformRaw: platform.rawValue))
+            let pair = UserPair(skillID: skill.id, platformRaw: platform.rawValue)
+            if selectedUserPairs?.contains(pair) ?? true {
+                desired.insert(pair)
+            }
         }
         return desired
     }
