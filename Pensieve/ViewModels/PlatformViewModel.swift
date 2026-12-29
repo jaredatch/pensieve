@@ -15,8 +15,9 @@ final class PlatformViewModel {
     let removedDeploymentNotice: RemovedDeploymentNotice
     private let now: () -> Date
     private let persist: (ModelContext) throws -> Void
-    /// Installed agents detected once at construction (install state doesn't change mid-session).
-    private let installed: [PlatformTarget]
+    fileprivate let agentDetection: AgentDetectionServiceProtocol
+    /// Installed agents detected at construction and refreshed on every successful sync cycle.
+    private(set) var installed: [PlatformTarget]
 
     var error: String?
     /// Incremented after every deploy/remove attempt to refresh status even after a partial failure.
@@ -53,6 +54,7 @@ final class PlatformViewModel {
             fileService: stateStore.fileService, appSupportDir: stateStore.appSupportDir))
         self.now = now
         self.persist = persist
+        self.agentDetection = agentDetection
         self.installed = agentDetection.installedPlatforms()
         refreshDeployIndex()
     }
@@ -319,6 +321,15 @@ final class PlatformViewModel {
 }
 
 extension PlatformViewModel {
+    /// Re-read installed platforms from agent detection. Returns true when the detected set changed.
+    @discardableResult
+    func refreshInstalledPlatforms() -> Bool {
+        let updated = agentDetection.installedPlatforms()
+        let changed = Set(updated) != Set(installed)
+        if updated != installed { installed = updated }
+        return changed
+    }
+
     /// Convergence upgrades legacy Cursor output; unknown ownership stays pending for the throwing deploy.
     func isRealized(skill: Skill, platform: PlatformTarget, target: DeployTarget = .userWide) -> Bool {
         platform.usesSymlinks

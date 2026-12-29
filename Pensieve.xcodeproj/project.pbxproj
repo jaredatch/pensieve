@@ -848,6 +848,7 @@
 		A31C315F89F1EB0A97659D81 /* ProjectFolderPresentationContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45D83BF52D23EA99AF928DF /* ProjectFolderPresentationContractTests.swift */; };
 		A340BF441FCC4ECE97AE4072 /* CLIProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB1A423630EF9625CC55480 /* CLIProtocol.swift */; };
 		A3418162B1D9E06CB2BCA6B6 /* SkillRenameTakeoverFixture+Hold.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0F2497E9B39A4AA953D2B2D /* SkillRenameTakeoverFixture+Hold.swift */; };
+		A348D526942898C1F4630934 /* AllPlatformsNewPlatformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77022EAFBA7C24322D8B1F9 /* AllPlatformsNewPlatformTests.swift */; };
 		A3924CCD19844F73340A9496 /* UpstreamHistoryViewModel+LocalEdits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06CA80E28BC0E0FB9FA870BA /* UpstreamHistoryViewModel+LocalEdits.swift */; };
 		A3B6A32D009F6F22F04A5F73 /* SkillSerializerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC114A99AA1179B17BCB693 /* SkillSerializerTests.swift */; };
 		A3D222E11E1673D4AC314763 /* ProjectRemovalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCA053165AC3A8865235EC1 /* ProjectRemovalModel.swift */; };
@@ -2227,6 +2228,7 @@
 		A6BD072ABA7C5AE3C24C8D02 /* TagTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagTokensTests.swift; sourceTree = "<group>"; };
 		A6F9837F5492183B9EAB5A69 /* CLILibraryHandler+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLILibraryHandler+Updates.swift"; sourceTree = "<group>"; };
 		A7662A43E7C551C7487B83C4 /* index.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = index.html; sourceTree = "<group>"; };
+		A77022EAFBA7C24322D8B1F9 /* AllPlatformsNewPlatformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllPlatformsNewPlatformTests.swift; sourceTree = "<group>"; };
 		A77C10E8718D96802C0F0EFE /* DaemonCycleResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaemonCycleResult.swift; sourceTree = "<group>"; };
 		A7B097F5B825B91417499B27 /* ViewChangesViewModelTests+C5.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewChangesViewModelTests+C5.swift"; sourceTree = "<group>"; };
 		A7CD797D6EF12305266196E8 /* MachineDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineDetailView.swift; sourceTree = "<group>"; };
@@ -3766,6 +3768,7 @@
 			children = (
 				DEBBB564A16C815906D3DB0A /* AgentDetectionServiceTests.swift */,
 				747CE57A7190ECAD0D87ADD5 /* AllowlistedRemoteGit.swift */,
+				A77022EAFBA7C24322D8B1F9 /* AllPlatformsNewPlatformTests.swift */,
 				F5E988A1FDFB1B87C4EB4DF2 /* AllPlatformsReconcilerTests.swift */,
 				B92D800D144D6DF418431FA5 /* AntigravityCLITests.swift */,
 				FDFD9BD3F5538E82819B34CF /* AntigravityDeployTests.swift */,
@@ -4474,6 +4477,7 @@
 				37E4C070DA8B781F6C0DCF0A /* AddProjectRoundOneTests.swift in Sources */,
 				F58FECC38B7FB925CDED3283 /* AddProjectSheetHostTests.swift in Sources */,
 				9B324666A8AE9C76EDE759FA /* AgentDetectionServiceTests.swift in Sources */,
+				A348D526942898C1F4630934 /* AllPlatformsNewPlatformTests.swift in Sources */,
 				07FC3A6F9C7A3E887810CFE4 /* AllPlatformsReconcilerTests.swift in Sources */,
 				9409B15858143C89FF807852 /* AllPlatformsRenameTests.swift in Sources */,
 				F9941B0DDB9D2A8C544E175C /* AllowlistedRemoteGit.swift in Sources */,
