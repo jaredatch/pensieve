@@ -127,6 +127,11 @@ extension DeployMutationService {
             if pair.isLocal {
                 if selected {
                     artifactChanges = !platformVM.isDeployed(skill: pair.skill, platform: pair.platform, target: pair.target)
+                } else if isCoveredByAllPlatformsRule(
+                    skillSlug: pair.skill.directoryName, platform: pair.platform, machineID: pair.machineID,
+                    target: pair.target, rows: rows
+                ) {
+                    artifactChanges = false
                 } else {
                     do {
                         artifactChanges = try platformVM.removalOperation(skill: pair.skill, platform: pair.platform,

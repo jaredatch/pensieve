@@ -17,11 +17,12 @@ extension DeployMutationService {
     func persistIntentOnly(
         localMachineID: String,
         context: ModelContext,
+        onCommitted: () -> Void = {},
         mutation: () throws -> Bool
     ) throws {
         _ = try persist(
             reconcilesLocally: false, localMachineID: localMachineID,
-            context: context, mutation: mutation
+            context: context, reconcile: nil, onCommitted: onCommitted, mutation: mutation
         )
     }
 
@@ -30,6 +31,7 @@ extension DeployMutationService {
         localMachineID: String,
         context: ModelContext,
         reconcile: ((ModelContext) -> BatchResult)? = nil,
+        onCommitted: () -> Void = {},
         mutation: () throws -> Bool
     ) throws -> IntentPersistence {
         let before = try remoteIntentKeys(localMachineID: localMachineID, context: context)
@@ -68,6 +70,7 @@ extension DeployMutationService {
         for key in after.subtracting(before) {
             recordRemoteChange(selected: true, key: key)
         }
+        onCommitted()
         let result = reconcilesLocally ? (reconcile ?? dependencies.reconcile)(context) : BatchResult()
         dependencies.notifier()
         return IntentPersistence(mutated: true, reconciliation: result)
@@ -86,8 +89,9 @@ extension DeployMutationService {
         localMachineID: String,
         context: ModelContext
     ) throws -> Set<RemoteDeployKey> {
-        Set(try context.fetch(FetchDescriptor<MachineDeployIntent>()).map(RemoteDeployKey.init))
-            .filter { $0.machineID != localMachineID }
+        let rows = try context.fetch(FetchDescriptor<MachineDeployIntent>())
+            .filter { $0.machineID != localMachineID && !$0.isAllPlatformsRule }
+        return Set(rows.map(RemoteDeployKey.init))
     }
 
     func realizeSelection(
@@ -100,6 +104,14 @@ extension DeployMutationService {
     ) -> BatchResult {
         var result = BatchResult()
         result.readFailures = reconciliation.readFailures
+        let coveredSlugs: Set<String>
+        do {
+            coveredSlugs = try allPlatformsCoveredSlugs(selected: selected, target: target, context: context)
+        } catch {
+            result.recordReadFailure("deployment intent", error: error)
+            return result
+        }
+        let installed = coveredSlugs.isEmpty ? [] : Set(platformVM.installedPlatforms())
         let expectedTarget = BatchPairTarget(target)
         let indexed = reconciliation.outcomesByPair
         var removals: [DeployRemovalPair] = []
@@ -119,13 +131,25 @@ extension DeployMutationService {
                             skills: [skill], platforms: [platform], target: target, context: context
                         ))
                     }
-                } else {
+                } else if !coveredSlugs.contains(skill.directoryName) || !installed.contains(platform) {
                     removals.append(DeployRemovalPair(skill: skill, platform: platform))
                 }
             }
         }
         if !removals.isEmpty { result.append(platformVM.removeSelection(pairs: removals, target: target)) }
         return result
+    }
+
+    private func allPlatformsCoveredSlugs(
+        selected: Bool,
+        target: DeployTarget,
+        context: ModelContext
+    ) throws -> Set<String> {
+        guard !selected, target.project == nil, let localID = try? dependencies.identity.identifier() else {
+            return []
+        }
+        let rows = try context.fetch(FetchDescriptor<MachineDeployIntent>())
+        return Set(rows.compactMap { $0.machineID == localID && $0.isAllPlatformsRule ? $0.skillSlug : nil })
     }
 }
 
