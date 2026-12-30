@@ -1,0 +1,1 @@
+verdict tier=t2 result=green tree=94ac2ff6ceef8d523c97500fcd646882f83c69a1 head=3884b80d32afd26114860823b013f1e95dcd4b64 tests=3416 failed=none flaky=none culprit=none module=macos time=2026-12-30T09:09:32Z
