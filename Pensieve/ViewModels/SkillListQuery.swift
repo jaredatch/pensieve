@@ -111,7 +111,7 @@ struct SkillListSpec: Equatable {
 /// filter the data cannot answer (PLAN-24's tri-state rule).
 enum SkillListQuery {
     static func apply(_ skills: [Skill], spec: SkillListSpec,
-                      deployIndex: DeployIndex, categories: [Category]) -> [Skill] {
+                      deployments: SkillListDeployments, categories: [Category]) -> [Skill] {
         let query = spec.search.trimmingCharacters(in: .whitespaces).lowercased()
         // A selection that no longer exists (a deleted category, a tag no skill carries) is ignored, not
         // applied: the menu cannot show it, so it must not silently hide every row. The view also prunes
@@ -122,7 +122,7 @@ enum SkillListQuery {
         let matched = skills.filter { skill in
             matchesSearch(skill, query: query)
                 && matchesSource(skill, filter: spec.filter.source)
-                && matchesDeploy(skill, filter: spec.filter.deploy, index: deployIndex)
+                && matchesDeploy(skill, filter: spec.filter.deploy, deployments: deployments)
                 && matchesTags(skill, tags: liveTags)
                 && matchesCategories(skill, anySelected: !selectedCategories.isEmpty, slugs: categorySlugs)
         }
@@ -165,12 +165,13 @@ enum SkillListQuery {
         }
     }
 
-    private static func matchesDeploy(_ skill: Skill, filter: DeployFilter, index: DeployIndex) -> Bool {
-        guard index.available else { return true }
+    private static func matchesDeploy(_ skill: Skill, filter: DeployFilter,
+                                      deployments: SkillListDeployments) -> Bool {
+        guard deployments.available else { return true }
         switch filter {
         case .any: return true
-        case .deployed: return index.isDeployed(slug: skill.directoryName)
-        case .notDeployed: return !index.isDeployed(slug: skill.directoryName)
+        case .deployed: return deployments.isDeployed(slug: skill.directoryName)
+        case .notDeployed: return !deployments.isDeployed(slug: skill.directoryName)
         }
     }
 
@@ -180,5 +181,130 @@ enum SkillListQuery {
 
     private static func matchesCategories(_ skill: Skill, anySelected: Bool, slugs: Set<String>) -> Bool {
         !anySelected || slugs.contains(skill.directoryName)
+    }
+}
+
+/// One render's cross-machine deployment view for the Skills list and filter, built once per render
+/// from this Mac's deploy ledger, its detected agents, and other Macs' synced reports. Nothing is
+/// kept between renders, so a new report shows on the next one.
+struct SkillListDeployments: Equatable {
+    private struct RemoteMac: Equatable {
+        let machineID: String
+        let name: String
+        let platformsBySlug: [String: Set<PlatformTarget>]
+    }
+
+    private static let agentListFormatter: ListFormatter = {
+        let formatter = ListFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter
+    }()
+
+    let available: Bool
+    let hasOtherMacs: Bool
+    let roster: [PlatformTarget]
+    private let rosterSet: Set<PlatformTarget>
+    private let deployIndex: DeployIndex
+    private let remoteMacs: [RemoteMac]
+
+    init(
+        deployIndex: DeployIndex,
+        localAgents: [PlatformTarget],
+        machineStates: [MachineState] = [],
+        localMachineID: String? = nil
+    ) {
+        self.available = deployIndex.available
+        self.deployIndex = deployIndex
+        let remotes = localMachineID.map { id in machineStates.filter { $0.machineID != id } } ?? []
+        self.hasOtherMacs = !remotes.isEmpty
+
+        var detected = Set(localAgents)
+        for state in remotes {
+            for raw in state.agents {
+                if let platform = PlatformTarget(rawValue: raw) { detected.insert(platform) }
+            }
+        }
+        let orderedRoster = PlatformTarget.allCases.filter(detected.contains)
+        self.roster = orderedRoster
+        let activeRoster = Set(orderedRoster)
+        self.rosterSet = activeRoster
+
+        let mapped: [RemoteMac] = remotes.map { state in
+            var bySlug: [String: Set<PlatformTarget>] = [:]
+            for deploy in state.userDeploys {
+                if let platform = PlatformTarget(rawValue: deploy.platform), activeRoster.contains(platform) {
+                    bySlug[deploy.slug, default: []].insert(platform)
+                }
+            }
+            for deploy in state.projectDeploys {
+                if let platform = PlatformTarget(rawValue: deploy.platform), activeRoster.contains(platform) {
+                    bySlug[deploy.slug, default: []].insert(platform)
+                }
+            }
+            return RemoteMac(
+                machineID: state.machineID,
+                name: PublishedStringSanitizer.name(state.name, fallback: "Mac"),
+                platformsBySlug: bySlug
+            )
+        }
+        self.remoteMacs = mapped.sorted { lhs, rhs in
+            let order = lhs.name.localizedStandardCompare(rhs.name)
+            return order == .orderedSame ? lhs.machineID < rhs.machineID : order == .orderedAscending
+        }
+    }
+
+    var filterGroupTitle: String {
+        hasOtherMacs ? "Deployed on Any Mac" : "Deployed on This Mac"
+    }
+
+    func localPlatforms(for slug: String) -> Set<PlatformTarget> {
+        guard available else { return [] }
+        return Set(deployIndex.records(for: slug).compactMap { record in
+            guard let platform = PlatformTarget(rawValue: record.platform),
+                  rosterSet.contains(platform) else { return nil }
+            return platform
+        })
+    }
+
+    func deployedPlatforms(for slug: String) -> Set<PlatformTarget> {
+        guard available else { return [] }
+        var platforms = localPlatforms(for: slug)
+        for remote in remoteMacs {
+            if let remotePlatforms = remote.platformsBySlug[slug] {
+                platforms.formUnion(remotePlatforms)
+            }
+        }
+        return platforms
+    }
+
+    func isDeployed(slug: String) -> Bool {
+        !deployedPlatforms(for: slug).isEmpty
+    }
+
+    func macNames(for slug: String) -> [String] {
+        guard available, hasOtherMacs else { return [] }
+        var names: [String] = []
+        if !localPlatforms(for: slug).isEmpty { names.append("This Mac") }
+        for remote in remoteMacs where remote.platformsBySlug[slug]?.isEmpty == false {
+            names.append(remote.name)
+        }
+        return names
+    }
+
+    func marks(for slug: String) -> ListRowModel.DeploymentMarks {
+        guard available else {
+            return ListRowModel.DeploymentMarks(slots: [], summary: "Deploy state unavailable")
+        }
+        let active = deployedPlatforms(for: slug)
+        let slots = roster.map { ListRowModel.MarkSlot(platform: $0, isDeployed: active.contains($0)) }
+        let activeNames = roster.filter(active.contains).map(\.displayName)
+        let summary: String
+        if activeNames.isEmpty {
+            summary = "Not deployed to any agent"
+        } else {
+            let joined = Self.agentListFormatter.string(from: activeNames) ?? activeNames.joined(separator: ", ")
+            summary = "Deployed to " + joined
+        }
+        return ListRowModel.DeploymentMarks(slots: slots, summary: summary)
     }
 }

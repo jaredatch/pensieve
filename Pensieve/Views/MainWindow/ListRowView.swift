@@ -13,9 +13,68 @@ struct ListRowView: View {
     let model: ListRowModel
     var showsLine2 = true
     var showsLine3 = true
+    var showsMarks = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
+            line1
+            if showsLine2, let line2 = model.line2 {
+                Text(line2)
+                    .font(.subheadline)
+                    .lineLimit(1)
+                    .truncationMode(model.line2TruncatesMiddle ? .middle : .tail)
+            }
+            if showsLine3, let line3 = model.line3 {
+                if let macNames = model.line3MacNames {
+                    SkillRowMacsLine(macNames: macNames)
+                } else {
+                    Text(line3)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(EdgeInsets(top: 5, leading: Spacing.xs, bottom: 5, trailing: Spacing.xs))
+        .background {
+            if showsMarks, let marks = model.marks, marks.slots.isEmpty,
+               !(showsLine3 && model.line3 == marks.summary) {
+                Color.clear
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(marks.summary)
+            }
+        }
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Spacing.xs }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var line1: some View {
+        if let marks = model.marks {
+            HStack(alignment: .center, spacing: Spacing.xs) {
+                Text(model.title)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .layoutPriority(0)
+                Spacer(minLength: 0)
+                if let glyph = model.glyph {
+                    glyphView(glyph)
+                        .fixedSize()
+                        .layoutPriority(2)
+                }
+                if let trailing = model.trailingText {
+                    Text(trailing)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
+                if showsMarks, !marks.slots.isEmpty {
+                    SkillRowMarksView(marks: marks)
+                        .layoutPriority(2)
+                }
+            }
+        } else {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                 Text(model.title)
                     .font(.headline)
@@ -32,35 +91,12 @@ struct ListRowView: View {
                         .fixedSize()
                 }
             }
-            if showsLine2, let line2 = model.line2 {
-                Text(line2)
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .truncationMode(model.line2TruncatesMiddle ? .middle : .tail)
-            }
-            if showsLine3, let line3 = model.line3 {
-                Text(line3)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
         }
-        .padding(EdgeInsets(top: 5, leading: Spacing.xs, bottom: 5, trailing: Spacing.xs))
-        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Spacing.xs }
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private func glyphView(_ glyph: ListRowModel.Glyph) -> some View {
         switch glyph {
-        case .gitHub:
-            Image("github-mark")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 11, height: 11)
-                .foregroundStyle(.primary)
-                .accessibilityLabel(glyph.accessibilityLabel)
         case .updateAvailable:
             Image(systemName: "arrow.down.circle.fill")
                 .font(.subheadline)

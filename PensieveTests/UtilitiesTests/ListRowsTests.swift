@@ -14,19 +14,17 @@ final class ListRowsTests: XCTestCase {
         skill.installedOrigin = origin()
         skill.createdAt = date(2026, 9, 7, 11, 31)
         skill.updatedAt = date(2026, 9, 8, 10, 0)
-        let dates = ListDates(now: date(2026, 9, 8, 12, 0), calendar: calendar,
-                              locale: Locale(identifier: "en_US"))
+        let dates = sampleDates(), deployments = SkillListDeployments(deployIndex: .empty, localAgents: [.claudeCode])
 
-        var row = ListRows.skill(skill, deployIndex: .empty, sortKey: .created,
-                                 isConflicted: false, dates: dates)
-        XCTAssertEqual(row.glyph, .gitHub)
+        var row = ListRows.skill(skill, deployments: deployments, sortKey: .created, isConflicted: false, dates: dates)
+        XCTAssertNil(row.glyph)
         XCTAssertEqual(row.trailingText, "Yesterday")
-        XCTAssertEqual(row.line2, "Not deployed")
-        XCTAssertEqual(row.line3, "No description")
+        XCTAssertEqual(row.line2, "No description")
+        XCTAssertNil(row.line3)
+        XCTAssertEqual(row.marks?.summary, "Not deployed to any agent")
 
         skill.updateAvailable = true
-        row = ListRows.skill(skill, deployIndex: .empty, sortKey: .updated,
-                             isConflicted: false, dates: dates)
+        row = ListRows.skill(skill, deployments: deployments, sortKey: .updated, isConflicted: false, dates: dates)
         XCTAssertEqual(row.glyph, .updateAvailable)
         XCTAssertEqual(row.trailingText, "10:00\u{202F}AM")
     }
@@ -35,11 +33,9 @@ final class ListRowsTests: XCTestCase {
         let skill = Skill(name: "Alpha", directoryName: "alpha")
         skill.installedOrigin = origin()
         skill.updateAvailable = true
-        let dates = ListDates(now: date(2026, 9, 8, 12, 0), calendar: calendar,
-                              locale: Locale(identifier: "en_US"))
-
-        XCTAssertEqual(ListRows.skill(skill, deployIndex: .empty, sortKey: .name,
-                                      isConflicted: true, dates: dates).glyph, .conflict)
+        let empty = SkillListDeployments(deployIndex: .empty, localAgents: [])
+        XCTAssertEqual(ListRows.skill(skill, deployments: empty, sortKey: .name,
+                                      isConflicted: true, dates: sampleDates()).glyph, .conflict)
     }
 
     func testAFailedCheckWithdrawsTheUpdateGlyph() {
@@ -47,14 +43,12 @@ final class ListRowsTests: XCTestCase {
         skill.installedOrigin = origin()
         skill.updateAvailable = true
         skill.checkError = "offline"
-        let dates = ListDates(now: date(2026, 9, 8, 12, 0), calendar: calendar,
-                              locale: Locale(identifier: "en_US"))
-
-        XCTAssertEqual(ListRows.skill(skill, deployIndex: .empty, sortKey: .name,
-                                      isConflicted: false, dates: dates).glyph, .gitHub)
+        let empty = SkillListDeployments(deployIndex: .empty, localAgents: [])
+        XCTAssertNil(ListRows.skill(skill, deployments: empty, sortKey: .name,
+                                    isConflicted: false, dates: sampleDates()).glyph)
         skill.checkError = nil
-        XCTAssertEqual(ListRows.skill(skill, deployIndex: .empty, sortKey: .name,
-                                      isConflicted: false, dates: dates).glyph, .updateAvailable)
+        XCTAssertEqual(ListRows.skill(skill, deployments: empty, sortKey: .name,
+                                      isConflicted: false, dates: sampleDates()).glyph, .updateAvailable)
     }
 
     func testProjectRowAbbreviatesHomeAndCountsSkills() {
@@ -244,15 +238,161 @@ final class ListRowsTests: XCTestCase {
                           projectIdentityKey: key, artifactPath: path, recordedAt: "2026-09-07T00:00:00Z")
     }
 
+    private func sampleDates() -> ListDates {
+        ListDates(now: date(2026, 9, 8, 12, 0), calendar: calendar, locale: Locale(identifier: "en_US"))
+    }
+
+    private func skillRow(_ name: String, slug: String? = nil,
+                          deployments: SkillListDeployments, dates: ListDates) -> ListRowModel {
+        ListRows.skill(Skill(name: name, directoryName: slug ?? name.lowercased()),
+                       deployments: deployments, sortKey: .name, isConflicted: false, dates: dates)
+    }
+
+    private func deployRecord(_ slug: String, _ platform: String, scope: String) -> DeployStateRecord {
+        DeployStateRecord(slug: slug, platform: platform, scope: scope, projectIdentityKey: nil,
+                          artifactPath: "/\(scope)/\(slug)/\(platform)", recordedAt: "2026-09-07T00:00:00Z")
+    }
+
+    private func remoteMachine(
+        id: String, name: String, agents: [String],
+        userDeploys: [(String, String)] = [], projectDeploys: [(String, String)] = []
+    ) -> MachineState {
+        MachineState(schemaVersion: 1, machineID: id, name: name, appVersion: "1.0",
+                     publishedAt: date(2026, 9, 8, 10, 0), agents: agents, projects: [],
+                     userDeploys: userDeploys.map { MachineStateUserDeploy(slug: $0.0, platform: $0.1) },
+                     projectDeploys: projectDeploys.map {
+                         MachineStateProjectDeploy(slug: $0.0, platform: $0.1, projectKey: "k")
+                     })
+    }
+
     private func machineState(
-        publishedAt: Date,
-        agents: [String] = [],
-        projects: [MachineStateProject] = [],
-        userDeploys: [MachineStateUserDeploy] = [],
-        projectDeploys: [MachineStateProjectDeploy] = []
+        publishedAt: Date, agents: [String] = [], projects: [MachineStateProject] = [],
+        userDeploys: [MachineStateUserDeploy] = [], projectDeploys: [MachineStateProjectDeploy] = []
     ) -> MachineState {
         MachineState(schemaVersion: 1, machineID: "machine", name: "mini", appVersion: "1.0",
                      publishedAt: publishedAt, agents: agents, projects: projects,
                      userDeploys: userDeploys, projectDeploys: projectDeploys)
+    }
+}
+
+extension ListRowsTests {
+    func testSkillRowMarksAreSolidForAgentsOnAnyMacAndFaintForTheRest() {
+        let dates = sampleDates(), localID = "local-mac-id"
+        let index = DeployIndex(records: [
+            deployRecord("alpha", PlatformTarget.claudeCode.rawValue, scope: "user"),
+            deployRecord("alpha", PlatformTarget.codex.rawValue, scope: "project"),
+            deployRecord("alpha", PlatformTarget.openClaw.rawValue, scope: "user"),
+            deployRecord("alpha", "future-agent", scope: "user"),
+            deployRecord("beta", PlatformTarget.openClaw.rawValue, scope: "user"),
+            deployRecord("beta", "future-agent", scope: "user")
+        ])
+        let ownStale = remoteMachine(
+            id: localID, name: "This Stale Mac",
+            agents: [PlatformTarget.hermes.rawValue, PlatformTarget.claudeCode.rawValue],
+            userDeploys: [("beta", PlatformTarget.claudeCode.rawValue), ("beta", PlatformTarget.hermes.rawValue)]
+        )
+        let remote = remoteMachine(
+            id: "remote-mac-id", name: "studio",
+            agents: [PlatformTarget.antigravity.rawValue, PlatformTarget.cursor.rawValue, "unknown-agent"],
+            userDeploys: [("gamma", PlatformTarget.antigravity.rawValue), ("beta", "unknown-agent")],
+            projectDeploys: [("alpha", PlatformTarget.cursor.rawValue)]
+        )
+        let deployments = SkillListDeployments(deployIndex: index, localAgents: [.codex, .claudeCode],
+                                               machineStates: [ownStale, remote], localMachineID: localID)
+        let alpha = skillRow("Alpha", deployments: deployments, dates: dates)
+        let beta = skillRow("Beta", deployments: deployments, dates: dates)
+        let gamma = skillRow("Gamma", deployments: deployments, dates: dates)
+        let expected: [PlatformTarget] = [.claudeCode, .cursor, .codex, .antigravity]
+        XCTAssertEqual(alpha.marks?.slots.map(\.platform), expected)
+        XCTAssertEqual(beta.marks?.slots.map(\.platform), expected)
+        XCTAssertEqual(gamma.marks?.slots.map(\.platform), expected)
+        XCTAssertEqual(alpha.marks?.slots.map(\.isDeployed), [true, true, true, false])
+        XCTAssertEqual(alpha.marks?.summary, "Deployed to Claude Code, Cursor, and Codex")
+        XCTAssertEqual(beta.marks?.slots.map(\.isDeployed), [false, false, false, false])
+        XCTAssertEqual(beta.marks?.summary, "Not deployed to any agent")
+        XCTAssertEqual(gamma.marks?.slots.map(\.isDeployed), [false, false, false, true])
+        XCTAssertEqual(gamma.marks?.summary, "Deployed to Antigravity")
+        let noSlots = skillRow("Alpha", deployments: SkillListDeployments(deployIndex: index, localAgents: []),
+                               dates: dates)
+        XCTAssertEqual(noSlots.marks?.slots, [])
+        XCTAssertEqual(noSlots.marks?.summary, "Not deployed to any agent")
+    }
+
+    func testSkillRowNamesTheMacsThatHaveItOnlyWhenAnotherMacIsKnown() {
+        let dates = sampleDates(), localID = "local-id", claude = PlatformTarget.claudeCode.rawValue
+        let index = DeployIndex(records: [deployRecord("alpha", claude, scope: "project")])
+        let ownStale = remoteMachine(id: localID, name: "My Stale Local", agents: [claude],
+                                     userDeploys: [("alpha", claude), ("stale-only", claude)])
+        let studio = remoteMachine(id: "z-studio", name: "studio", agents: [claude], userDeploys: [("alpha", claude)])
+        let dirtyMini = remoteMachine(id: "a-mini", name: "\n\u{200B}mini\t", agents: [claude],
+                                      userDeploys: [("alpha", claude), ("off-roster", PlatformTarget.openClaw.rawValue)])
+        let dupMini = remoteMachine(id: "b-mini", name: "mini", agents: [claude], userDeploys: [("alpha", claude)])
+        let blank = remoteMachine(id: "c-blank", name: "  \u{200B}\n", agents: [claude], userDeploys: [("alpha", claude)])
+        let multiMac = SkillListDeployments(deployIndex: index, localAgents: [.claudeCode],
+                                            machineStates: [ownStale, studio, dirtyMini, dupMini, blank],
+                                            localMachineID: localID)
+        let alpha = skillRow("Alpha", deployments: multiMac, dates: dates)
+        XCTAssertEqual(alpha.line3, "This Mac, Mac, mini, mini, studio")
+        XCTAssertEqual(alpha.line3MacNames, ["This Mac", "Mac", "mini", "mini", "studio"])
+        for slug in ["stale-only", "off-roster"] {
+            let row = skillRow(slug, slug: slug, deployments: multiMac, dates: dates)
+            XCTAssertEqual(row.line3, "Not deployed")
+            XCTAssertNil(row.line3MacNames)
+        }
+        for single in [
+            SkillListDeployments(deployIndex: index, localAgents: [.claudeCode], machineStates: [],
+                                 localMachineID: localID),
+            SkillListDeployments(deployIndex: index, localAgents: [.claudeCode], machineStates: [ownStale],
+                                 localMachineID: localID),
+            SkillListDeployments(deployIndex: index, localAgents: [.claudeCode], machineStates: [studio],
+                                 localMachineID: nil)
+        ] {
+            let row = skillRow("Alpha", deployments: single, dates: dates)
+            XCTAssertNil(row.line3)
+            XCTAssertNil(row.line3MacNames)
+        }
+    }
+
+    func testSkillRowShowsTheDateOnlyInADateSortAndNoGitHubMark() {
+        let skill = Skill(name: "Alpha", directoryName: "alpha")
+        skill.installedOrigin = origin()
+        skill.createdAt = date(2026, 9, 7, 11, 31)
+        skill.updatedAt = date(2026, 9, 8, 10, 0)
+        let dates = sampleDates(), deployments = SkillListDeployments(deployIndex: .empty, localAgents: [.claudeCode])
+        let byName = ListRows.skill(skill, deployments: deployments, sortKey: .name, isConflicted: false, dates: dates)
+        XCTAssertNil(byName.trailingText)
+        XCTAssertNil(byName.glyph)
+        let byCreated = ListRows.skill(skill, deployments: deployments, sortKey: .created, isConflicted: false, dates: dates)
+        XCTAssertEqual(byCreated.trailingText, "Yesterday")
+        XCTAssertNil(byCreated.glyph)
+        let byUpdated = ListRows.skill(skill, deployments: deployments, sortKey: .updated, isConflicted: false, dates: dates)
+        XCTAssertEqual(byUpdated.trailingText, "10:00\u{202F}AM")
+        XCTAssertNil(byUpdated.glyph)
+        skill.updateAvailable = true
+        let withUpdate = ListRows.skill(skill, deployments: deployments, sortKey: .name, isConflicted: false, dates: dates)
+        XCTAssertNil(withUpdate.trailingText)
+        XCTAssertEqual(withUpdate.glyph, .updateAvailable)
+        XCTAssertEqual(withUpdate.glyph?.accessibilityLabel, "From GitHub; update available")
+        XCTAssertEqual(ListRows.skill(skill, deployments: deployments, sortKey: .name,
+                                      isConflicted: true, dates: dates).glyph, .conflict)
+    }
+
+    func testSkillRowWithUnreadableDeployStateSaysSoUnderTheDescriptionAndDrawsNoMarks() {
+        let skill = Skill(name: "Alpha", skillDescription: "Helpful skill", directoryName: "alpha")
+        let dates = sampleDates(), claude = PlatformTarget.claudeCode.rawValue
+        let remote = remoteMachine(id: "mini-id", name: "mini", agents: [claude], userDeploys: [("alpha", claude)])
+        for deployments in [
+            SkillListDeployments(deployIndex: .unavailable, localAgents: [.claudeCode, .codex],
+                                 machineStates: [remote], localMachineID: "local-id"),
+            SkillListDeployments(deployIndex: .unavailable, localAgents: [.claudeCode],
+                                 machineStates: [], localMachineID: nil)
+        ] {
+            let row = ListRows.skill(skill, deployments: deployments, sortKey: .name, isConflicted: false, dates: dates)
+            XCTAssertEqual(row.line2, "Helpful skill")
+            XCTAssertEqual(row.line3, "Deploy state unavailable")
+            XCTAssertNil(row.line3MacNames)
+            XCTAssertEqual(row.marks?.slots, [])
+            XCTAssertEqual(row.marks?.summary, "Deploy state unavailable")
+        }
     }
 }

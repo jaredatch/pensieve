@@ -8,11 +8,13 @@ struct SkillListView: View {
     @Binding var selectedSkills: Set<Skill>
     @Bindable var library: SkillLibraryViewModel
     @Binding var filter: SkillListFilter
+    let machineStates: [MachineState]
+    let localMachineID: String?
     let updateNoticeCount: Int
     let onOpenUpdates: () -> Void
     @State private var pendingDeletion: Skill?
-    @AppStorage(ListPreferenceKeys.showsLine2(.skills)) private var showsLine2 = true
-    @AppStorage(ListPreferenceKeys.showsLine3(.skills)) private var showsLine3 = true
+    @AppStorage(ListPreferenceKeys.showsLine2(.skills)) private var showsDeployments = true
+    @AppStorage(ListPreferenceKeys.showsLine3(.skills)) private var showsDescription = true
     @AppStorage(ListPreferenceKeys.sortKey) private var sortKeyRaw = SkillSortKey.name.rawValue
     @AppStorage(ListPreferenceKeys.sortDirection) private var sortDirectionRaw = SortDirection.ascending.rawValue
     @Query(sort: \Skill.name) private var skills: [Skill]
@@ -23,11 +25,11 @@ struct SkillListView: View {
     private var sortKey: SkillSortKey { SkillSortKey(rawValue: sortKeyRaw) ?? .name }
     private var sortDirection: SortDirection { SortDirection(rawValue: sortDirectionRaw) ?? .ascending }
 
-    private var visibleSkills: [Skill] {
+    private func visibleSkills(deployments: SkillListDeployments) -> [Skill] {
         SkillListQuery.apply(
             skills,
             spec: SkillListSpec(search: searchText, filter: filter, sortKey: sortKey, direction: sortDirection),
-            deployIndex: platformVM.deployIndex,
+            deployments: deployments,
             categories: categories
         )
     }
@@ -38,10 +40,16 @@ struct SkillListView: View {
 
     var body: some View {
         let dates = ListDates(now: Date())
-        let visible = visibleSkills
+        let deployments = SkillListDeployments(
+            deployIndex: platformVM.deployIndex,
+            localAgents: platformVM.installedPlatforms(),
+            machineStates: machineStates,
+            localMachineID: localMachineID
+        )
+        let visible = visibleSkills(deployments: deployments)
 
         List(visible, selection: $selectedSkills) { skill in
-            skillRow(skill, dates: dates)
+            skillRow(skill, deployments: deployments, dates: dates)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if updateNoticeCount > 0 {
@@ -91,10 +99,11 @@ struct SkillListView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 SkillFilterMenu(filter: $filter, tags: allTags, categories: categories,
-                                deployStateAvailable: platformVM.deployIndex.available)
+                                deployStateAvailable: deployments.available,
+                                deployGroupTitle: deployments.filterGroupTitle)
             }
             ToolbarItem(placement: .primaryAction) {
-                ListViewOptionsMenu(section: .skills, showsLine2: $showsLine2, showsLine3: $showsLine3) {
+                ListViewOptionsMenu(section: .skills, showsLine2: $showsDeployments, showsLine3: $showsDescription) {
                     Divider()
                     SkillSortMenu(sortKeyRaw: $sortKeyRaw, sortDirectionRaw: $sortDirectionRaw)
                 }
@@ -121,11 +130,11 @@ struct SkillListView: View {
         }
     }
 
-    private func skillRow(_ skill: Skill, dates: ListDates) -> some View {
-        ListRowView(model: ListRows.skill(skill, deployIndex: platformVM.deployIndex, sortKey: sortKey,
+    private func skillRow(_ skill: Skill, deployments: SkillListDeployments, dates: ListDates) -> some View {
+        ListRowView(model: ListRows.skill(skill, deployments: deployments, sortKey: sortKey,
                                           isConflicted: syncModel.conflictedSlugs.contains(skill.directoryName),
                                           dates: dates),
-                    showsLine2: showsLine2, showsLine3: showsLine3)
+                    showsLine2: showsDescription, showsLine3: showsDeployments, showsMarks: showsDeployments)
             .tag(skill)
             .contextMenu {
                 Button("Export SKILL.md…") { SkillExportPanel.present(skill: skill, library: library) }

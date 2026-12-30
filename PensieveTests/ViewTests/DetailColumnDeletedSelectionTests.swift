@@ -118,7 +118,7 @@ final class DeletedSelectionFixture {
             listHost.rootView = AnyView(NavigationStack {
                 SkillListView(searchText: .constant(""), platformVM: runtime.platformVM, syncModel: runtime.syncModel,
                     selectedSkills: selection.binding, library: runtime.library, filter: .constant(SkillListFilter()),
-                    updateNoticeCount: 0, onOpenUpdates: {})
+                    machineStates: [], localMachineID: nil, updateNoticeCount: 0, onOpenUpdates: {})
             }.environment(runtime).modelContainer(runtime.container))
         }
         base.host.rootView = AnyView(NavigationStack {

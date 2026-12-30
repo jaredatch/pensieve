@@ -28,6 +28,8 @@ struct ContentColumnView: View {
                 selectedSkills: $selectedSkills,
                 library: library,
                 filter: $skillFilter,
+                machineStates: machineStates,
+                localMachineID: localMachineID,
                 updateNoticeCount: updateNoticeCount,
                 onOpenUpdates: onOpenUpdates
             )
