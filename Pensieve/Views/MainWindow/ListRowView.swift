@@ -14,6 +14,7 @@ struct ListRowView: View {
     var showsLine2 = true
     var showsLine3 = true
     var showsMarks = true
+    var isSelected = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -70,7 +71,7 @@ struct ListRowView: View {
                         .layoutPriority(1)
                 }
                 if showsMarks, !marks.slots.isEmpty {
-                    SkillRowMarksView(marks: marks)
+                    SkillRowMarksView(marks: marks, isSelected: isSelected)
                         .layoutPriority(2)
                 }
             }

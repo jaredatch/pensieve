@@ -27,11 +27,15 @@ struct ListRowModel: Equatable {
         let isDeployed: Bool
 
         var id: PlatformTarget { platform }
+
+        var tip: String {
+            isDeployed ? platform.displayName : "Not on \(platform.displayName)"
+        }
     }
 
     struct DeploymentMarks: Equatable {
         let slots: [MarkSlot]
-        /// One sentence handed to both the marks' accessibility label and hover tip.
+        /// One sentence handed to the marks' accessibility label.
         let summary: String
     }
 

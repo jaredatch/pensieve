@@ -134,7 +134,8 @@ struct SkillListView: View {
         ListRowView(model: ListRows.skill(skill, deployments: deployments, sortKey: sortKey,
                                           isConflicted: syncModel.conflictedSlugs.contains(skill.directoryName),
                                           dates: dates),
-                    showsLine2: showsDescription, showsLine3: showsDeployments, showsMarks: showsDeployments)
+                    showsLine2: showsDescription, showsLine3: showsDeployments, showsMarks: showsDeployments,
+                    isSelected: selectedSkills.contains(skill))
             .tag(skill)
             .contextMenu {
                 Button("Export SKILL.md…") { SkillExportPanel.present(skill: skill, library: library) }

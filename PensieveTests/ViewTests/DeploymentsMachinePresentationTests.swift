@@ -34,9 +34,10 @@ final class DeploymentsMachinePresentationTests: XCTestCase {
 
         let rows = remoteContent(states: [remote], intents: intents).machines[0].rows
 
+        XCTAssertEqual(rows.map(\.platform), [.claudeCode, .codex, .grok])
         assertRow(rows[0], on: true, enabled: true, note: nil)
-        assertRow(rows[1], on: false, enabled: true, note: nil)
-        assertRow(rows[2], on: true, enabled: false, note: "Turned on from Mini")
+        assertRow(rows[1], on: true, enabled: false, note: "Turned on from Mini")
+        assertRow(rows[2], on: false, enabled: true, note: nil)
     }
 
     func testRemoteProjectsUseCaptionsOrderAdmissionAndThreeWayState() throws {
@@ -65,11 +66,11 @@ final class DeploymentsMachinePresentationTests: XCTestCase {
         XCTAssertEqual(content.projects.map(\.name), ["Shared", "fallback"])
         let row = try XCTUnwrap(content.projects.first { $0.name == "Shared" })
         XCTAssertEqual(row.caption, "Mini · ~/Projects/zeta")
-        XCTAssertEqual(row.platforms.map(\.platform), [.claudeCode, .grok, .cursor, .codex])
+        XCTAssertEqual(row.platforms.map(\.platform), [.claudeCode, .codex, .grok, .cursor])
         assertRow(row.platforms[0], on: true, enabled: false, note: "On for every project on Mini")
-        assertRow(row.platforms[1], on: false, enabled: true, note: nil)
-        assertRow(row.platforms[2], on: true, enabled: false, note: "Turned on from Mini")
-        assertRow(row.platforms[3], on: true, enabled: true, note: nil)
+        assertRow(row.platforms[1], on: true, enabled: true, note: nil)
+        assertRow(row.platforms[2], on: false, enabled: true, note: nil)
+        assertRow(row.platforms[3], on: true, enabled: false, note: "Turned on from Mini")
         XCTAssertEqual(content.projects.first { $0.name == "fallback" }?.caption, "Mini")
     }
 

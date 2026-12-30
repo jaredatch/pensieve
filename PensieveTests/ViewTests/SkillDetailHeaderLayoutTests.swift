@@ -256,7 +256,9 @@ private struct DescriptionSplitViewHarness: View {
     }
 
     private static let skillID = UUID()
-    private static let longDescription = (1...40)
+    // 60 lines overflow the 600 pt split-view detail scroller by >100 pt even with overlay
+    // scrollbars, where each line fits without wrapping.
+    private static let longDescription = (1...60)
         .map { "Line \($0): a long skill description expands with the rest of the detail page." }
         .joined(separator: "\n")
 }

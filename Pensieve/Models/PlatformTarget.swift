@@ -2,51 +2,51 @@ import Foundation
 
 enum PlatformTarget: String, Codable, CaseIterable, Identifiable {
     case claudeCode
-    case grok
-    case cursor
     case codex
+    case grok
+    case antigravity
+    case cursor
     case openClaw
     case hermes
-    case antigravity
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
         case .claudeCode: "Claude Code"
-        case .grok: "Grok"
-        case .cursor: "Cursor"
         case .codex: "Codex"
+        case .grok: "Grok"
+        case .antigravity: "Antigravity"
+        case .cursor: "Cursor"
         case .openClaw: "OpenClaw"
         case .hermes: "Hermes"
-        case .antigravity: "Antigravity"
         }
     }
 
     var iconName: String {
         switch self {
         case .claudeCode: "terminal"
-        case .grok: "terminal.fill"
-        case .cursor: "cursorarrow.rays"
         case .codex: "doc.text"
+        case .grok: "terminal.fill"
+        case .antigravity: "sparkles"
+        case .cursor: "cursorarrow.rays"
         case .openClaw: "pawprint"
         case .hermes: "scroll"
-        case .antigravity: "sparkles"
         }
     }
 
     /// Whether this platform uses symlinks (true) or compiled output (false)
     var usesSymlinks: Bool {
         switch self {
-        case .claudeCode, .grok, .codex, .openClaw, .hermes, .antigravity: true
+        case .claudeCode, .codex, .grok, .antigravity, .openClaw, .hermes: true
         case .cursor: false
         }
     }
 
     var supportsProjectScope: Bool {
         switch self {
-        case .claudeCode, .grok, .codex, .cursor: true
-        case .openClaw, .hermes, .antigravity: false
+        case .claudeCode, .codex, .grok, .cursor: true
+        case .antigravity, .openClaw, .hermes: false
         }
     }
 }

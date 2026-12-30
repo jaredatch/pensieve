@@ -238,12 +238,12 @@ final class ListRowsTests: XCTestCase {
                           projectIdentityKey: key, artifactPath: path, recordedAt: "2026-09-07T00:00:00Z")
     }
 
-    private func sampleDates() -> ListDates {
+    func sampleDates() -> ListDates {
         ListDates(now: date(2026, 9, 8, 12, 0), calendar: calendar, locale: Locale(identifier: "en_US"))
     }
 
-    private func skillRow(_ name: String, slug: String? = nil,
-                          deployments: SkillListDeployments, dates: ListDates) -> ListRowModel {
+    func skillRow(_ name: String, slug: String? = nil,
+                  deployments: SkillListDeployments, dates: ListDates) -> ListRowModel {
         ListRows.skill(Skill(name: name, directoryName: slug ?? name.lowercased()),
                        deployments: deployments, sortKey: .name, isConflicted: false, dates: dates)
     }
@@ -276,7 +276,7 @@ final class ListRowsTests: XCTestCase {
 }
 
 extension ListRowsTests {
-    func testSkillRowMarksAreSolidForAgentsOnAnyMacAndFaintForTheRest() {
+    func testSkillRowMarksAreDeployedForAgentsOnAnyMacAndEmptyForTheRest() {
         let dates = sampleDates(), localID = "local-mac-id"
         let index = DeployIndex(records: [
             deployRecord("alpha", PlatformTarget.claudeCode.rawValue, scope: "user"),
@@ -302,15 +302,15 @@ extension ListRowsTests {
         let alpha = skillRow("Alpha", deployments: deployments, dates: dates)
         let beta = skillRow("Beta", deployments: deployments, dates: dates)
         let gamma = skillRow("Gamma", deployments: deployments, dates: dates)
-        let expected: [PlatformTarget] = [.claudeCode, .cursor, .codex, .antigravity]
+        let expected: [PlatformTarget] = [.claudeCode, .codex, .antigravity, .cursor]
         XCTAssertEqual(alpha.marks?.slots.map(\.platform), expected)
         XCTAssertEqual(beta.marks?.slots.map(\.platform), expected)
         XCTAssertEqual(gamma.marks?.slots.map(\.platform), expected)
-        XCTAssertEqual(alpha.marks?.slots.map(\.isDeployed), [true, true, true, false])
-        XCTAssertEqual(alpha.marks?.summary, "Deployed to Claude Code, Cursor, and Codex")
+        XCTAssertEqual(alpha.marks?.slots.map(\.isDeployed), [true, true, false, true])
+        XCTAssertEqual(alpha.marks?.summary, "Deployed to Claude Code, Codex, and Cursor")
         XCTAssertEqual(beta.marks?.slots.map(\.isDeployed), [false, false, false, false])
         XCTAssertEqual(beta.marks?.summary, "Not deployed to any agent")
-        XCTAssertEqual(gamma.marks?.slots.map(\.isDeployed), [false, false, false, true])
+        XCTAssertEqual(gamma.marks?.slots.map(\.isDeployed), [false, false, true, false])
         XCTAssertEqual(gamma.marks?.summary, "Deployed to Antigravity")
         let noSlots = skillRow("Alpha", deployments: SkillListDeployments(deployIndex: index, localAgents: []),
                                dates: dates)

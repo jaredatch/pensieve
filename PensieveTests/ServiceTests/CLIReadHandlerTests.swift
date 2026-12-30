@@ -111,4 +111,32 @@ final class CLIReadHandlerTests: XCTestCase {
         delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
         XCTAssertFalse(try directory.files.entryExistsWithoutFollowingLinks(at: socket))
     }
+
+    func testAgentListNamesTheAgentsInTheAgreedOrder() throws {
+        let directory = try SocketTestDirectory()
+        let container = try AppRuntime.makeContainer(configuration: ModelConfiguration(isStoredInMemoryOnly: true))
+        let paths = AppRuntimePaths(storeRoot: directory.path + "/store", appSupportDir: directory.path + "/support")
+        let store = SkillStore(fileService: directory.files, baseDir: paths.skillsDir, storeRoot: paths.storeRoot)
+        let machines = paths.makeMachineStateService(defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)))
+        let deployments = DeployMutationService(platformVM: paths.makePlatformViewModel(), dependencies: .live(
+            identity: DeployIntentIdentityStub(id: CLIDeployFixture.localID), stateService: machines,
+            root: paths.storeRoot, lockPath: paths.syncLockPath, notifier: {}, reconcile: { _ in BatchResult() }))
+        let handler = CLIReadHandler(store: store, deployments: deployments)
+
+        let reply = handler.handle(CLIRequest(command: "agent list"), context: container.mainContext)
+        XCTAssertTrue(reply.envelope.ok)
+        guard case let .array(agentRows) = reply.envelope.data else {
+            return XCTFail("Missing agent list array")
+        }
+        let names: [String] = agentRows.compactMap { value in
+            guard case let .object(fields) = value, case let .string(name) = fields["name"] else { return nil }
+            return name
+        }
+        let ids: [String] = agentRows.compactMap { value in
+            guard case let .object(fields) = value, case let .string(id) = fields["id"] else { return nil }
+            return id
+        }
+        XCTAssertEqual(names, ["Claude Code", "Codex", "Grok", "Antigravity", "Cursor", "OpenClaw", "Hermes"])
+        XCTAssertEqual(ids, ["claude", "codex", "grok", "antigravity", "cursor", "openclaw", "hermes"])
+    }
 }

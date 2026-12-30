@@ -97,17 +97,21 @@ final class SkillRowHostTests: XCTestCase {
             RenderedViewTestSupport.values(in: fixture.host).compactMap { $0 as? Image }
                 .filter(Self.isPlatformMarkImage).count
         }
+        func renderedSlotCount() -> Int {
+            renderedMarkCount() + renderedDots(in: fixture.host).count
+        }
         func renderedStrings() -> [String] { drawnStrings(in: fixture.host) }
 
         await TestWait.until(
             failureMessage: "With both View choices on, row shows description and Macs line",
-            diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
+            diagnostics: { "slots=\(renderedSlotCount()) strings=\(renderedStrings())" },
             {
                 let strings = renderedStrings()
                 return strings.contains("Clear description") && strings.contains("This Mac, mini")
             }
         )
-        XCTAssertEqual(renderedMarkCount(), 2, "Both View choices on must show both agent marks")
+        XCTAssertEqual(renderedMarkCount(), 1, "Both View choices on must show the deployed mark")
+        XCTAssertEqual(renderedDots(in: fixture.host).count, 1, "Both View choices on must show the undeployed dot")
         let axLabels = accessibilityLabels(in: fixture.host)
         if !axLabels.isEmpty {
             XCTAssertTrue(axLabels.contains { $0.contains("Deployed to Claude Code") },
@@ -117,10 +121,10 @@ final class SkillRowHostTests: XCTestCase {
         defaults.set(false, forKey: ListPreferenceKeys.showsLine2(.skills))
         await TestWait.until(
             failureMessage: "Turning off Show Deployments hides Macs line",
-            diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
+            diagnostics: { "slots=\(renderedSlotCount()) strings=\(renderedStrings())" },
             { !renderedStrings().contains("This Mac, mini") }
         )
-        XCTAssertEqual(renderedMarkCount(), 0, "Turning off Show Deployments must remove the marks")
+        XCTAssertEqual(renderedSlotCount(), 0, "Turning off Show Deployments must remove marks and dots")
         XCTAssertTrue(renderedStrings().contains("Clear description"),
                       "Turning off Show Deployments must keep the description")
 
@@ -128,34 +132,41 @@ final class SkillRowHostTests: XCTestCase {
         defaults.set(false, forKey: ListPreferenceKeys.showsLine3(.skills))
         await TestWait.until(
             failureMessage: "Turning off Show Description hides description",
-            diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
+            diagnostics: { "slots=\(renderedSlotCount()) strings=\(renderedStrings())" },
             { !renderedStrings().contains("Clear description") }
         )
-        XCTAssertEqual(renderedMarkCount(), 2, "Turning off Show Description must keep the marks")
+        XCTAssertEqual(renderedSlotCount(), 2, "Turning off Show Description must keep marks and dots")
         XCTAssertTrue(renderedStrings().contains("This Mac, mini"),
                       "Turning off Show Description must keep the Macs line")
     }
 }
 
-private extension SkillRowHostTests {
+extension SkillRowHostTests {
     func assertMarksAndConflictBadgeWhole(in host: NSHostingView<AnyView>, width: CGFloat) throws {
         let rowBounds = CGRect(origin: .zero, size: CGSize(width: width, height: host.fittingSize.height))
         let layouts = RenderedViewTestSupport.layoutValues(in: host)
-        let markFrames = layouts.compactMap { entry -> CGRect? in
-            guard let image = entry.value as? Image, Self.isPlatformMarkImage(image),
-                  let frame = entry.frame else { return nil }
-            return frame
-        }
-        XCTAssertEqual(markFrames.count, PlatformTarget.allCases.count, "All seven agent marks must be rendered")
-        for frame in markFrames {
-            XCTAssertEqual(frame.width, SkillRowMarksView.markSize, accuracy: 0.5)
-            XCTAssertEqual(frame.height, SkillRowMarksView.markSize, accuracy: 0.5)
+        let slotFrames = renderedSlotFrames(in: host)
+        XCTAssertEqual(slotFrames.count, PlatformTarget.allCases.count, "All seven agent slots must be rendered")
+        for frame in slotFrames {
+            XCTAssertEqual(frame.width, SkillRowMarksView.slotSize, accuracy: 0.5)
+            XCTAssertEqual(frame.height, SkillRowMarksView.slotSize, accuracy: 0.5)
             XCTAssertTrue(rowBounds.insetBy(dx: -0.5, dy: -0.5).contains(frame),
-                          "Mark frame \(frame) must stay inside row bounds \(rowBounds)")
+                          "Slot frame \(frame) must stay inside row bounds \(rowBounds)")
         }
-        let sortedMarks = markFrames.sorted { $0.minX < $1.minX }
-        for (left, right) in zip(sortedMarks, sortedMarks.dropFirst()) {
-            XCTAssertLessThanOrEqual(left.maxX, right.minX + 0.5, "Marks must not overlap")
+        let sortedSlots = slotFrames.sorted { $0.minX < $1.minX }
+        for (left, right) in zip(sortedSlots, sortedSlots.dropFirst()) {
+            XCTAssertLessThanOrEqual(left.maxX, right.minX + 0.5, "Slots must not overlap")
+        }
+        let markFrames = renderedPlatformMarks(in: host)
+        let dotFrames = renderedDots(in: host)
+        XCTAssertEqual(markFrames.count, 1, "Deployed agent must render its mark")
+        XCTAssertEqual(dotFrames.count, PlatformTarget.allCases.count - 1, "Undeployed agents must render dots")
+        XCTAssertEqual(markFrames[0].width, SkillRowMarksView.markSize(for: .claudeCode), accuracy: 0.5)
+        XCTAssertEqual(markFrames[0].height, SkillRowMarksView.markSize(for: .claudeCode), accuracy: 0.5)
+        for dot in dotFrames {
+            XCTAssertEqual(dot.width, SkillRowMarksView.dotSize, accuracy: 0.5)
+            XCTAssertEqual(dot.height, SkillRowMarksView.dotSize, accuracy: 0.5)
+            XCTAssertTrue(rowBounds.insetBy(dx: -0.5, dy: -0.5).contains(dot))
         }
 
         let unconstrained = NSHostingView(rootView: Image(systemName: "exclamationmark.triangle.fill")
