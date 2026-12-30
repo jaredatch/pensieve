@@ -1,0 +1,19 @@
+diff --git a/Pensieve/ViewModels/SkillListQuery.swift b/Pensieve/ViewModels/SkillListQuery.swift
+index d909dfd7..e933a487 100644
+--- a/Pensieve/ViewModels/SkillListQuery.swift
++++ b/Pensieve/ViewModels/SkillListQuery.swift
+@@ -282,13 +282,7 @@ struct SkillListDeployments: Equatable {
+     }
+ 
+     func macNames(for slug: String) -> [String] {
+-        guard available, hasOtherMacs else { return [] }
+-        var names: [String] = []
+-        if !localPlatforms(for: slug).isEmpty { names.append("This Mac") }
+-        for remote in remoteMacs where remote.platformsBySlug[slug]?.isEmpty == false {
+-            names.append(remote.name)
+-        }
+-        return names
++        return []
+     }
+ 
+     func marks(for slug: String) -> ListRowModel.DeploymentMarks {

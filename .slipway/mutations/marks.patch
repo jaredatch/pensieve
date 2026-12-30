@@ -1,0 +1,19 @@
+diff --git a/Pensieve/ViewModels/SkillListQuery.swift b/Pensieve/ViewModels/SkillListQuery.swift
+index d909dfd7..581e7106 100644
+--- a/Pensieve/ViewModels/SkillListQuery.swift
++++ b/Pensieve/ViewModels/SkillListQuery.swift
+@@ -268,13 +268,7 @@ struct SkillListDeployments: Equatable {
+ 
+     func deployedPlatforms(for slug: String) -> Set<PlatformTarget> {
+         guard available else { return [] }
+-        var platforms = localPlatforms(for: slug)
+-        for remote in remoteMacs {
+-            if let remotePlatforms = remote.platformsBySlug[slug] {
+-                platforms.formUnion(remotePlatforms)
+-            }
+-        }
+-        return platforms
++        return localPlatforms(for: slug)
+     }
+ 
+     func isDeployed(slug: String) -> Bool {

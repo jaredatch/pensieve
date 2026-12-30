@@ -1,0 +1,13 @@
+diff --git a/Pensieve/ViewModels/SkillListQuery.swift b/Pensieve/ViewModels/SkillListQuery.swift
+index d909dfd7..b2c73007 100644
+--- a/Pensieve/ViewModels/SkillListQuery.swift
++++ b/Pensieve/ViewModels/SkillListQuery.swift
+@@ -278,7 +278,7 @@ struct SkillListDeployments: Equatable {
+     }
+ 
+     func isDeployed(slug: String) -> Bool {
+-        !deployedPlatforms(for: slug).isEmpty
++        !localPlatforms(for: slug).isEmpty
+     }
+ 
+     func macNames(for slug: String) -> [String] {

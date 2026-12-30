@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Views/MainWindow/SkillListView.swift b/Pensieve/Views/MainWindow/SkillListView.swift
+index 49933e1e..07f127ca 100644
+--- a/Pensieve/Views/MainWindow/SkillListView.swift
++++ b/Pensieve/Views/MainWindow/SkillListView.swift
+@@ -134,7 +134,7 @@ struct SkillListView: View {
+         ListRowView(model: ListRows.skill(skill, deployments: deployments, sortKey: sortKey,
+                                           isConflicted: syncModel.conflictedSlugs.contains(skill.directoryName),
+                                           dates: dates),
+-                    showsLine2: showsDescription, showsLine3: showsDeployments, showsMarks: showsDeployments)
++                    showsLine2: showsDescription, showsLine3: showsDeployments, showsMarks: true)
+             .tag(skill)
+             .contextMenu {
+                 Button("Export SKILL.md…") { SkillExportPanel.present(skill: skill, library: library) }

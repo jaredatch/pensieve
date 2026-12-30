@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Utilities/ListRows.swift b/Pensieve/Utilities/ListRows.swift
+index 7e727d16..dc83e020 100644
+--- a/Pensieve/Utilities/ListRows.swift
++++ b/Pensieve/Utilities/ListRows.swift
+@@ -71,7 +71,7 @@ enum ListRows {
+ 
+         let trailingText: String?
+         switch sortKey {
+-        case .name: trailingText = nil
++        case .name: trailingText = dates.mailStyle(skill.updatedAt)
+         case .created: trailingText = dates.mailStyle(skill.createdAt)
+         case .updated: trailingText = dates.mailStyle(skill.updatedAt)
+         }

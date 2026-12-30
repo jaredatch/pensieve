@@ -100,15 +100,15 @@ final class SkillRowHostTests: XCTestCase {
         func renderedStrings() -> [String] { drawnStrings(in: fixture.host) }
 
         await TestWait.until(
-            failureMessage: "With both View choices on, row shows marks, description, and Macs line",
+            timeout: .seconds(5),
+            failureMessage: "With both View choices on, row shows description and Macs line",
             diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
             {
                 let strings = renderedStrings()
-                return renderedMarkCount() == 2
-                    && strings.contains("Clear description")
-                    && strings.contains("This Mac, mini")
+                return strings.contains("Clear description") && strings.contains("This Mac, mini")
             }
         )
+        XCTAssertEqual(renderedMarkCount(), 2, "Both View choices on must show both agent marks")
         let axLabels = accessibilityLabels(in: fixture.host)
         if !axLabels.isEmpty {
             XCTAssertTrue(axLabels.contains { $0.contains("Deployed to Claude Code") },
@@ -117,28 +117,26 @@ final class SkillRowHostTests: XCTestCase {
 
         defaults.set(false, forKey: ListPreferenceKeys.showsLine2(.skills))
         await TestWait.until(
-            failureMessage: "Turning off Show Deployments hides marks and Macs line, keeps description",
+            timeout: .seconds(5),
+            failureMessage: "Turning off Show Deployments hides Macs line",
             diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
-            {
-                let strings = renderedStrings()
-                return renderedMarkCount() == 0
-                    && !strings.contains("This Mac, mini")
-                    && strings.contains("Clear description")
-            }
+            { !renderedStrings().contains("This Mac, mini") }
         )
+        XCTAssertEqual(renderedMarkCount(), 0, "Turning off Show Deployments must remove the marks")
+        XCTAssertTrue(renderedStrings().contains("Clear description"),
+                      "Turning off Show Deployments must keep the description")
 
         defaults.set(true, forKey: ListPreferenceKeys.showsLine2(.skills))
         defaults.set(false, forKey: ListPreferenceKeys.showsLine3(.skills))
         await TestWait.until(
-            failureMessage: "Turning off Show Description hides description, keeps marks and Macs line",
+            timeout: .seconds(5),
+            failureMessage: "Turning off Show Description hides description",
             diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
-            {
-                let strings = renderedStrings()
-                return renderedMarkCount() == 2
-                    && strings.contains("This Mac, mini")
-                    && !strings.contains("Clear description")
-            }
+            { !renderedStrings().contains("Clear description") }
         )
+        XCTAssertEqual(renderedMarkCount(), 2, "Turning off Show Description must keep the marks")
+        XCTAssertTrue(renderedStrings().contains("This Mac, mini"),
+                      "Turning off Show Description must keep the Macs line")
     }
 }
 

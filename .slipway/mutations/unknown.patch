@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Utilities/ListRows.swift b/Pensieve/Utilities/ListRows.swift
+index 7e727d16..c652c584 100644
+--- a/Pensieve/Utilities/ListRows.swift
++++ b/Pensieve/Utilities/ListRows.swift
+@@ -79,7 +79,7 @@ enum ListRows {
+         let line3: String?
+         let line3MacNames: [String]?
+         if !deployments.available {
+-            line3 = "Deploy state unavailable"
++            line3 = nil
+             line3MacNames = nil
+         } else if deployments.hasOtherMacs {
+             let names = deployments.macNames(for: skill.directoryName)

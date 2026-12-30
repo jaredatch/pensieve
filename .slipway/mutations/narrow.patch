@@ -1,0 +1,15 @@
+diff --git a/Pensieve/Views/MainWindow/ListRowView.swift b/Pensieve/Views/MainWindow/ListRowView.swift
+index 432a3c63..2a4ce949 100644
+--- a/Pensieve/Views/MainWindow/ListRowView.swift
++++ b/Pensieve/Views/MainWindow/ListRowView.swift
+@@ -54,8 +54,8 @@ struct ListRowView: View {
+             HStack(alignment: .center, spacing: Spacing.xs) {
+                 Text(model.title)
+                     .font(.headline)
+-                    .lineLimit(1)
+-                    .layoutPriority(0)
++                    .lineLimit(nil)
++                    .layoutPriority(2)
+                 Spacer(minLength: 0)
+                 if let glyph = model.glyph {
+                     glyphView(glyph)

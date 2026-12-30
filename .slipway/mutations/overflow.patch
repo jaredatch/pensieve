@@ -1,0 +1,13 @@
+diff --git a/Pensieve/Views/MainWindow/SkillRowDeployments.swift b/Pensieve/Views/MainWindow/SkillRowDeployments.swift
+index d9abf530..29909eca 100644
+--- a/Pensieve/Views/MainWindow/SkillRowDeployments.swift
++++ b/Pensieve/Views/MainWindow/SkillRowDeployments.swift
+@@ -56,7 +56,7 @@ struct SkillRowMacsLine: View {
+         func fits(_ candidate: String) -> Bool {
+             ceil((candidate as NSString).size(withAttributes: [.font: font]).width) <= availableWidth
+         }
+-        if fits(full) { return full }
++        if true || fits(full) { return full }
+         if macNames.count > 1 {
+             for visibleCount in stride(from: macNames.count - 1, through: 1, by: -1) {
+                 let remaining = macNames.count - visibleCount
