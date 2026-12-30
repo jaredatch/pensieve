@@ -69,13 +69,18 @@ struct PlatformMarkTile: View {
 /// caller — white on a tile, the system gray on a collapsed project row.
 struct PlatformMark: View {
     let platform: PlatformTarget
+    var symbolWeight: Font.Weight?
 
     var body: some View {
         switch PlatformBrand.tile(for: platform).mark {
         case let .asset(name):
             Image(name).renderingMode(.template).resizable().scaledToFit()
         case let .symbol(name):
-            Image(systemName: name).resizable().scaledToFit()
+            if let symbolWeight {
+                Image(systemName: name).resizable().scaledToFit().fontWeight(symbolWeight)
+            } else {
+                Image(systemName: name).resizable().scaledToFit()
+            }
         }
     }
 }

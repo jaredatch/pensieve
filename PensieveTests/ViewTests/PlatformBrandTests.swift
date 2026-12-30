@@ -33,6 +33,54 @@ final class PlatformBrandTests: XCTestCase {
         XCTAssertNotNil(bundle.image(forResource: "git-branch"))
     }
 
+    func testTheCodexMarkDrawsAsABrowserDrawsIt() throws {
+        let size = 256
+        let image = try XCTUnwrap(bundle.image(forResource: "brand-codex"), "brand-codex must be in the app bundle")
+        let rendered = try renderBitmap(of: image, size: size)
+        let referenceURL = try XCTUnwrap(
+            Bundle(for: Self.self).url(forResource: "brand-codex-reference", withExtension: "mask"),
+            "brand-codex-reference.mask must be bundled with PensieveTests"
+        )
+        let encodedMask = try FileService().readFile(at: referenceURL.path)
+        let maskBytes = try XCTUnwrap(Data(base64Encoded: encodedMask, options: .ignoreUnknownCharacters))
+        XCTAssertEqual(maskBytes.count, size * (size / 8))
+
+        var referenceInked = 0
+        var renderedInked = 0
+        var differing = 0
+        for y in 0..<size {
+            let rowOffset = y * (size / 8)
+            for x in 0..<size {
+                let refOn = ((maskBytes[rowOffset + (x / 8)] >> (7 - (x % 8))) & 1) == 1
+                let renOn = (rendered.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5
+                if refOn { referenceInked += 1 }
+                if renOn { renderedInked += 1 }
+                if refOn != renOn { differing += 1 }
+            }
+        }
+        XCTAssertEqual(referenceInked, 45_762, "Reference fixture must match headless Chrome render")
+        XCTAssertLessThanOrEqual(
+            differing,
+            400,
+            "Codex mark differed in \(differing) px (rendered=\(renderedInked), ref=\(referenceInked))"
+        )
+    }
+
+    private func renderBitmap(of image: NSImage, size: Int) throws -> NSBitmapImageRep {
+        let rendered = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        rendered.size = NSSize(width: size, height: size)
+        let graphicsContext = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rendered))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = graphicsContext
+        image.draw(in: NSRect(x: 0, y: 0, width: size, height: size), from: .zero, operation: .sourceOver, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        return rendered
+    }
+
     func testAntigravityTileIsLobeHubsPinnedMarkAndIsCredited() {
         let tile = PlatformBrand.tile(for: .antigravity)
         XCTAssertEqual(

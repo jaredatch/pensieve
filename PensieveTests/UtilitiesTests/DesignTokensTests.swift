@@ -208,6 +208,13 @@ final class DesignTokensTests: XCTestCase {
         assertDynamicColor(DesignTokens.footerGlyph, lightAlpha: 0.55, darkAlpha: 0.55)
     }
 
+    func testSkillRowDotResolvesLightDarkAndSelectedStrengths() {
+        XCTAssertEqual(DesignTokens.skillRowDotLightOpacity, 0.25)
+        XCTAssertEqual(DesignTokens.skillRowDotDarkOpacity, 0.33)
+        XCTAssertEqual(DesignTokens.skillRowSelectedDotOpacity, 0.50)
+        assertDynamicColor(DesignTokens.skillRowDot, lightAlpha: 0.25, darkAlpha: 0.33)
+    }
+
     private func assertDynamicColor(
         _ color: Color,
         lightAlpha: CGFloat,

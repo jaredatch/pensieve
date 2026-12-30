@@ -101,9 +101,10 @@ final class DeploymentsAllPlatformsPresentationTests: XCTestCase {
 
         let remoteOff = remoteContent(states: [remote], intents: intents)
         XCTAssertFalse(remoteOff.machines[0].allPlatformsOn)
+        XCTAssertEqual(remoteOff.machines[0].rows.map(\.platform), [.claudeCode, .codex, .cursor])
         assertRow(remoteOff.machines[0].rows[0], on: true, enabled: true, note: nil)
-        assertRow(remoteOff.machines[0].rows[1], on: false, enabled: true, note: nil)
-        assertRow(remoteOff.machines[0].rows[2], on: true, enabled: false, note: "Turned on from Mini")
+        assertRow(remoteOff.machines[0].rows[1], on: true, enabled: false, note: "Turned on from Mini")
+        assertRow(remoteOff.machines[0].rows[2], on: false, enabled: true, note: nil)
     }
 
     private func assertRuleOnAndProjectSyncNoteCases(

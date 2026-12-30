@@ -310,6 +310,20 @@ enum DesignTokens {
     static let timelineRuleDarkOpacity = 0.20
     static let timelineRule = dynamic(light: timelineRuleOpacity, dark: timelineRuleDarkOpacity)
 
+    // MARK: - Skill list row dots
+
+    /// Empty-slot dot in the Skills list: ~25% of label color in light mode, ~33% in dark.
+    static let skillRowDotLightOpacity = 0.25
+    static let skillRowDotDarkOpacity = 0.33
+    static let skillRowDot = dynamic(light: skillRowDotLightOpacity, dark: skillRowDotDarkOpacity)
+
+    /// Empty-slot dot on a selected Skills row: 50% of the row's primary text style so it stays
+    /// visible on both the focused accent selection and the unfocused gray selection.
+    static let skillRowSelectedDotOpacity = 0.50
+    static let skillRowSelectedDot = AnyShapeStyle(
+        HierarchicalShapeStyle.primary.opacity(skillRowSelectedDotOpacity)
+    )
+
     /// Maps effective light measurements and dark-fixture choices onto the semantic label color.
     static func dynamic(light: Double, dark: Double) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

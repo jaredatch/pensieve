@@ -1,30 +1,65 @@
 import AppKit
 import SwiftUI
 
-/// Fixed-order monochrome agent marks at the trailing edge of a Skills row. Solid marks indicate
-/// agents the skill is deployed to on any Mac; faint marks sit at a quarter of solid strength so
-/// each agent keeps its slot from row to row.
+/// Fixed-order monochrome agent marks at the trailing edge of a Skills row. Deployed agents draw
+/// their optically balanced mark; undeployed agents draw a quiet centered dot so each agent keeps
+/// its slot from row to row.
 struct SkillRowMarksView: View {
-    static let markSize: CGFloat = 12
-    static let markSpacing: CGFloat = Spacing.xs
-    static let faintOpacity: Double = 0.25
+    static let slotSize: CGFloat = 14
+    static let slotSpacing: CGFloat = 3
+    static let dotSize: CGFloat = 3
 
     let marks: ListRowModel.DeploymentMarks
+    var isSelected = false
     @Environment(\.backgroundProminence) private var backgroundProminence
 
     var body: some View {
-        HStack(spacing: Self.markSpacing) {
+        HStack(spacing: Self.slotSpacing) {
             ForEach(marks.slots) { slot in
-                PlatformMark(platform: slot.platform)
-                    .frame(width: Self.markSize, height: Self.markSize)
-                    .opacity(slot.isDeployed ? 1 : Self.faintOpacity)
+                slotView(for: slot)
             }
         }
-        .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(marks.summary)
-        .help(marks.summary)
+    }
+
+    private func slotView(for slot: ListRowModel.MarkSlot) -> some View {
+        ZStack {
+            if slot.isDeployed {
+                let size = Self.markSize(for: slot.platform)
+                PlatformMark(platform: slot.platform, symbolWeight: slot.platform == .hermes ? .medium : nil)
+                    .foregroundStyle(markStyle)
+                    .frame(width: size, height: size)
+            } else {
+                Circle()
+                    .fill(dotStyle)
+                    .frame(width: Self.dotSize, height: Self.dotSize)
+            }
+        }
+        .frame(width: Self.slotSize, height: Self.slotSize)
+        .contentShape(Rectangle())
+        .help(slot.tip)
+    }
+
+    private var markStyle: AnyShapeStyle {
+        backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)
+    }
+
+    private var dotStyle: AnyShapeStyle {
+        isSelected ? DesignTokens.skillRowSelectedDot : AnyShapeStyle(DesignTokens.skillRowDot)
+    }
+
+    static func markSize(for platform: PlatformTarget) -> CGFloat {
+        switch platform {
+        case .claudeCode: 14
+        case .codex: 13
+        case .grok: 14
+        case .antigravity: 12
+        case .cursor: 12
+        case .openClaw: 12
+        case .hermes: 12
+        }
     }
 }
 
