@@ -72,7 +72,7 @@ One heads-up: Pensieve is unsandboxed on purpose. It needs to write symlinks int
 
 ### The library and editor
 
-By default, each skill row shows its name, small marks on the right for the agents you use (solid where the skill is deployed, faint where it isn't), and its description below. When another Mac syncs with your library, the marks cover all of your Macs and a third line names the Macs that have the skill. Dates appear on the row only when you sort by date. You can hide the deployment marks and Macs line or the description from the toolbar's View Options menu, and filter by deployment status, source, tags, or categories from Filter.
+By default, each skill row shows its name, a row of small marks and dots on the right for the agents you use (a mark where the skill is deployed, a dot where it isn't; point at a slot to see which agent it is), and its description below. When another Mac syncs with your library, the marks cover all of your Macs and a third line names the Macs that have the skill. Dates appear on the row only when you sort by date. You can hide the deployment marks and Macs line or the description from the toolbar's View Options menu, and filter by deployment status, source, tags, or categories from Filter.
 
 A skill's detail is a header (name, where it came from, description, tags) over four tabs:
 
@@ -94,14 +94,14 @@ Seven agents ship today:
 | Agent | Mechanism | User-wide location |
 |---|---|---|
 | Claude Code | symlink | `~/.claude/skills/{name}/` |
-| Grok | symlink | `~/.grok/skills/{name}/` |
 | Codex | symlink | `~/.codex/skills/{name}` |
-| OpenClaw | symlink | `~/.openclaw/skills/{name}/` |
-| Hermes | symlink | `~/.hermes/skills/pensieve/{name}/` |
+| Grok | symlink | `~/.grok/skills/{name}/` |
 | Antigravity | symlink | `~/.gemini/config/skills/{name}/` |
 | Cursor | compiled `.mdc` | `~/.cursor/rules/{name}.mdc` |
+| OpenClaw | symlink | `~/.openclaw/skills/{name}/` |
+| Hermes | symlink | `~/.hermes/skills/pensieve/{name}/` |
 
-Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`), and re-checks them on every successful sync so newly installed agents show up without restarting. Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Grok, Codex, and Cursor support project-scoped deploys, while OpenClaw, Hermes, and Antigravity are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
+Pensieve only offers agents it detects on your machine (config dir, app bundle, or CLI on `PATH`), and re-checks them on every successful sync so newly installed agents show up without restarting. Skills can be user-wide (active everywhere) or project-scoped; Claude Code, Codex, Grok, and Cursor support project-scoped deploys, while Antigravity, OpenClaw, and Hermes are user-wide only. Cursor skills carry a bit of per-skill config (description, globs, alwaysApply) that Pensieve compiles into the `.mdc` frontmatter.
 
 ### Projects and categories
 
