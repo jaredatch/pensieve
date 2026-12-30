@@ -100,7 +100,6 @@ final class SkillRowHostTests: XCTestCase {
         func renderedStrings() -> [String] { drawnStrings(in: fixture.host) }
 
         await TestWait.until(
-            timeout: .seconds(5),
             failureMessage: "With both View choices on, row shows description and Macs line",
             diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
             {
@@ -117,7 +116,6 @@ final class SkillRowHostTests: XCTestCase {
 
         defaults.set(false, forKey: ListPreferenceKeys.showsLine2(.skills))
         await TestWait.until(
-            timeout: .seconds(5),
             failureMessage: "Turning off Show Deployments hides Macs line",
             diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
             { !renderedStrings().contains("This Mac, mini") }
@@ -129,7 +127,6 @@ final class SkillRowHostTests: XCTestCase {
         defaults.set(true, forKey: ListPreferenceKeys.showsLine2(.skills))
         defaults.set(false, forKey: ListPreferenceKeys.showsLine3(.skills))
         await TestWait.until(
-            timeout: .seconds(5),
             failureMessage: "Turning off Show Description hides description",
             diagnostics: { "marks=\(renderedMarkCount()) strings=\(renderedStrings())" },
             { !renderedStrings().contains("Clear description") }
