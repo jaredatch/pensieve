@@ -10,16 +10,17 @@ struct SkillFilterMenu: View {
     /// False while `deploy-state.json` could not be read: the Deployed group is shown disabled with the
     /// reason, and the list view has already reset `filter.deploy` to `.any`.
     let deployStateAvailable: Bool
+    let deployGroupTitle: String
 
     var body: some View {
         Menu {
             if deployStateAvailable {
-                Picker("Deployed on This Mac", selection: $filter.deploy) {
+                Picker(deployGroupTitle, selection: $filter.deploy) {
                     ForEach(DeployFilter.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.inline)
             } else {
-                Section("Deployed on This Mac") {
+                Section(deployGroupTitle) {
                     Text("Deploy state unavailable")
                 }
             }

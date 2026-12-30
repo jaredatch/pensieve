@@ -72,7 +72,7 @@ One heads-up: Pensieve is unsandboxed on purpose. It needs to write symlinks int
 
 ### The library and editor
 
-By default, every skill row shows its name, its recorded deployment summary on this Mac (or "Deploy state unavailable"), and its description. The toolbar's View Options menu can hide the deployment or description line and change Sort By.
+By default, each skill row shows its name, small marks on the right for the agents you use (solid where the skill is deployed, faint where it isn't), and its description below. When another Mac syncs with your library, the marks cover all of your Macs and a third line names the Macs that have the skill. Dates appear on the row only when you sort by date. You can hide the deployment marks and Macs line or the description from the toolbar's View Options menu, and filter by deployment status, source, tags, or categories from Filter.
 
 A skill's detail is a header (name, where it came from, description, tags) over four tabs:
 

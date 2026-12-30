@@ -328,6 +328,7 @@
 		41C6D6325870342BB26C55CE /* AppRuntime+LaunchSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D8ECEDE5D2C85033D1278A8 /* AppRuntime+LaunchSignals.swift */; };
 		41E2BBEA13F60B7876B45E9D /* SkillInstallServiceVendorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD45A11961E5A56B657725D5 /* SkillInstallServiceVendorTests.swift */; };
 		42067AF12B8D39CAC814AA0F /* CursorCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC71DC2E440ABBC0022FCD71 /* CursorCompiler.swift */; };
+		42069FBFC8659A7E5057E522 /* SkillRowHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6EFF57E6E4E51D1DE1175B /* SkillRowHostTests.swift */; };
 		420936722DC41FD2DD7DB33E /* ProjectIdentityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FFC18877570754FD15ADBA3 /* ProjectIdentityService.swift */; };
 		421AA626DFC907C129ADE901 /* SyncEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0FD63227A8023F33F3B4301 /* SyncEngineTests.swift */; };
 		421BFF5D5834C555FC2DA0B7 /* SkillParser+Preservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8076FBB4A4565B35BF4040D2 /* SkillParser+Preservation.swift */; };
@@ -412,6 +413,7 @@
 		51D767557B87B7395A8C2627 /* SafeSkillFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 067B2AADCEE30CC8B95DAF81 /* SafeSkillFileTests.swift */; };
 		520B0CC2DD7589A3E9D7131B /* SyncEngineProjectIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6014F691002A6F8962D2D2A7 /* SyncEngineProjectIntentTests.swift */; };
 		527A5EB6DE5E6EA8D188D3AE /* SkillRenameHoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7582243E68B555F853EAA179 /* SkillRenameHoldTests.swift */; };
+		52845B1F34A9257EC20C55AD /* SkillRowDeployments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55EF1A0E16C03F95F9B68C67 /* SkillRowDeployments.swift */; };
 		529B3916CE5710E4DB6223C6 /* CursorOwnershipTests+Prefreeze.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BB5771B3E53A718F2FE5F8 /* CursorOwnershipTests+Prefreeze.swift */; };
 		52DC3A36A102DF792976002B /* SkillInstallViewModelTests+ButtonTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 752AEBF96265E66BFB859D85 /* SkillInstallViewModelTests+ButtonTitle.swift */; };
 		53084B248C9A310E3D596E88 /* BundledSkillContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F7399F4DA1FB20CDBB3125 /* BundledSkillContent.swift */; };
@@ -1842,6 +1844,7 @@
 		55102FE6B22D21F4DEFCC7FC /* UpstreamHistoryCacheTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpstreamHistoryCacheTestSupport.swift; sourceTree = "<group>"; };
 		551C597A332B1492E856D34B /* WaitingRemovalLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitingRemovalLifecycleTests.swift; sourceTree = "<group>"; };
 		55DCE71C96B84488D68EB379 /* ImportBoundedReadTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportBoundedReadTestSupport.swift; sourceTree = "<group>"; };
+		55EF1A0E16C03F95F9B68C67 /* SkillRowDeployments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillRowDeployments.swift; sourceTree = "<group>"; };
 		56279A36E5F9B0C6E4C37CE0 /* EditorAssetResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorAssetResolver.swift; sourceTree = "<group>"; };
 		562881D6A4B9C338D5934CE0 /* SyncModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncModel.swift; sourceTree = "<group>"; };
 		564305166B0040EFCA588BA3 /* GitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitService.swift; sourceTree = "<group>"; };
@@ -2456,6 +2459,7 @@
 		D9FBCEBA62DB3033B6EA185C /* InstalledSkillHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledSkillHistoryView.swift; sourceTree = "<group>"; };
 		DA104754C586DF10B278840D /* AdministratorPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdministratorPrompt.swift; sourceTree = "<group>"; };
 		DA1FAECBFF80EAEB496E5E29 /* IngestPreflightTests+PeerRepair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IngestPreflightTests+PeerRepair.swift"; sourceTree = "<group>"; };
+		DA6EFF57E6E4E51D1DE1175B /* SkillRowHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillRowHostTests.swift; sourceTree = "<group>"; };
 		DA8098F6F85C3ACA65EB8FF5 /* FileServiceProjectContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileServiceProjectContractTests.swift; sourceTree = "<group>"; };
 		DA8313BD4BF82C7A67ADC035 /* AppRuntimeUpdateEnvironmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRuntimeUpdateEnvironmentTests.swift; sourceTree = "<group>"; };
 		DAAF16DE31197D68F6858AED /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
@@ -2833,6 +2837,7 @@
 				F1568982AC5F9422D76A3FF6 /* SkillPreviewNestedMetadataTests.swift */,
 				D2D4EDCE41C652A8A5863D02 /* SkillPreviewQueueTests.swift */,
 				AD645D09A1A589261F5D230C /* SkillPreviewStyleTests.swift */,
+				DA6EFF57E6E4E51D1DE1175B /* SkillRowHostTests.swift */,
 				DD1AF52BCBA893A3FAA17FA1 /* SyncFailureFooterHostTests.swift */,
 				8DF59907515AC6BA98E16482 /* SyncFailurePopoverTests.swift */,
 				E096C021EEAF8E1B4BA18B58 /* SyncSettingsErrorTests.swift */,
@@ -3597,6 +3602,7 @@
 				6286572E359B65180A47A5AA /* SidebarView.swift */,
 				442E0BBC0407DE8B0DDD8E45 /* SkillFrontmatterRow.swift */,
 				5C16F0222C6D68451ECA4B00 /* SkillListView.swift */,
+				55EF1A0E16C03F95F9B68C67 /* SkillRowDeployments.swift */,
 				39A7E54850E00238E1B092E9 /* TagDetailView.swift */,
 				0E609743E53311B48A5EC4B3 /* TagListView.swift */,
 				2922322CAC6936D869763A61 /* UnsavedChangesNavigationGuard.swift */,
@@ -5005,6 +5011,7 @@
 				FB3A889CE17995A333C95F34 /* SkillRenameWaitingWriteTests.swift in Sources */,
 				E49BF617D1DE5D56773AAE72 /* SkillRenameWindowReadFailureTests.swift in Sources */,
 				95638E60B7BAC825B82EF815 /* SkillRewriteRegressionTests.swift in Sources */,
+				42069FBFC8659A7E5057E522 /* SkillRowHostTests.swift in Sources */,
 				D256655D23E2D9FCA07AD120 /* SkillSaveRevisionTests.swift in Sources */,
 				DEE252EDE349B49D67A7274B /* SkillSerializerTests+CheckedYAML.swift in Sources */,
 				D04D596F71D9DB38425EE0F1 /* SkillSerializerTests+RepeatedSaves.swift in Sources */,
@@ -5554,6 +5561,7 @@
 				01F22B5D19F6C67A8BC6F61F /* SkillProvenanceViewModel.swift in Sources */,
 				DAEE8632AEE0BEBF34FFFEC8 /* SkillRenameFlow.swift in Sources */,
 				BC0F6F648A7C0831C996A571 /* SkillRenameUndo.swift in Sources */,
+				52845B1F34A9257EC20C55AD /* SkillRowDeployments.swift in Sources */,
 				F9B219F6CA6E1899DBB5BF6A /* SkillScope.swift in Sources */,
 				1F7C574F9999820281EB1BFF /* SkillSerializer+Skill.swift in Sources */,
 				6EA2299DEEE49C024C0C1359 /* SkillSerializer.swift in Sources */,

@@ -7,9 +7,6 @@ import Foundation
 /// height, the way Mail prints "…" for a message with no preview text.
 struct ListRowModel: Equatable {
     enum Glyph: Equatable {
-        /// GitHub's mark (asset `github-mark`, a template image) in the label color — black or white per
-        /// appearance, the two colors GitHub's brand guidelines permit; it is never tinted.
-        case gitHub
         /// An upstream update is waiting: the accent `arrow.down.circle.fill` takes the slot. Only a
         /// GitHub skill can have one, so the origin is implied. The banner's rule: a failed last check
         /// withdraws it until a check succeeds.
@@ -19,18 +16,34 @@ struct ListRowModel: Equatable {
 
         var accessibilityLabel: String {
             switch self {
-            case .gitHub: "From GitHub"
             case .updateAvailable: "From GitHub; update available"
             case .conflict: "Sync conflict"
             }
         }
     }
 
+    struct MarkSlot: Equatable, Identifiable {
+        let platform: PlatformTarget
+        let isDeployed: Bool
+
+        var id: PlatformTarget { platform }
+    }
+
+    struct DeploymentMarks: Equatable {
+        let slots: [MarkSlot]
+        /// One sentence handed to both the marks' accessibility label and hover tip.
+        let summary: String
+    }
+
     var title: String
     var trailingText: String?
     var glyph: Glyph?
+    var marks: DeploymentMarks?
     var line2: String?
     var line3: String?
+    /// Whole cleaned Mac names for Skills' third line so the row can overflow to "+ N more" without
+    /// cutting a name; nil for plain strings ("Not deployed", "Deploy state unavailable", other lists).
+    var line3MacNames: [String]?
     /// Paths truncate in the middle, as Finder's do; everything else truncates at the tail.
     var line2TruncatesMiddle = false
 }
@@ -45,23 +58,51 @@ enum ListRows {
         return formatter
     }()
 
-    static func skill(_ skill: Skill, deployIndex: DeployIndex, sortKey: SkillSortKey,
+    static func skill(_ skill: Skill, deployments: SkillListDeployments, sortKey: SkillSortKey,
                       isConflicted: Bool, dates: ListDates) -> ListRowModel {
         let glyph: ListRowModel.Glyph?
         if isConflicted {
             glyph = .conflict
-        } else if skill.hasLinkedOrigin {
-            // The banner's rule: a failed check withdraws it.
-            glyph = UpdatesViewModel.isEligibleForUpdates(skill) ? .updateAvailable : .gitHub
+        } else if skill.hasLinkedOrigin && UpdatesViewModel.isEligibleForUpdates(skill) {
+            glyph = .updateAvailable
         } else {
             glyph = nil
         }
+
+        let trailingText: String?
+        switch sortKey {
+        case .name: trailingText = nil
+        case .created: trailingText = dates.mailStyle(skill.createdAt)
+        case .updated: trailingText = dates.mailStyle(skill.updatedAt)
+        }
+
+        let line3: String?
+        let line3MacNames: [String]?
+        if !deployments.available {
+            line3 = "Deploy state unavailable"
+            line3MacNames = nil
+        } else if deployments.hasOtherMacs {
+            let names = deployments.macNames(for: skill.directoryName)
+            if names.isEmpty {
+                line3 = "Not deployed"
+                line3MacNames = nil
+            } else {
+                line3 = names.joined(separator: ", ")
+                line3MacNames = names
+            }
+        } else {
+            line3 = nil
+            line3MacNames = nil
+        }
+
         return ListRowModel(
             title: skill.name,
-            trailingText: dates.mailStyle(sortKey == .created ? skill.createdAt : skill.updatedAt),
+            trailingText: trailingText,
             glyph: glyph,
-            line2: deployIndex.summary(for: skill.directoryName),
-            line3: skill.skillDescription.isEmpty ? "No description" : skill.skillDescription
+            marks: deployments.marks(for: skill.directoryName),
+            line2: skill.skillDescription.isEmpty ? "No description" : skill.skillDescription,
+            line3: line3,
+            line3MacNames: line3MacNames
         )
     }
 

@@ -32,11 +32,64 @@ final class SkillListQueryTests: XCTestCase {
             record(slug: beta.directoryName, scope: "project", key: "project")
         ])
 
-        XCTAssertEqual(apply(skills, filter: SkillListFilter(deploy: .deployed), index: index).map(\.name),
+        let deployments = SkillListDeployments(deployIndex: index, localAgents: [.claudeCode])
+        let unavailable = SkillListDeployments(deployIndex: .unavailable, localAgents: [.claudeCode])
+
+        XCTAssertEqual(apply(skills, filter: SkillListFilter(deploy: .deployed), deployments: deployments).map(\.name),
                        ["Alpha", "Beta"])
-        XCTAssertEqual(apply(skills, filter: SkillListFilter(deploy: .notDeployed), index: index).map(\.name),
+        XCTAssertEqual(apply(skills, filter: SkillListFilter(deploy: .notDeployed), deployments: deployments).map(\.name),
                        ["Gamma"])
-        XCTAssertEqual(apply(skills, filter: SkillListFilter(deploy: .deployed), index: .unavailable).count, 3)
+        XCTAssertEqual(apply(skills, filter: SkillListFilter(deploy: .deployed), deployments: unavailable).count, 3)
+    }
+
+    func testDeployFilterCountsASkillLiveOnlyOnAnotherMacAndSaysSo() {
+        let localOnly = skill("LocalOnly"), remoteOnly = skill("RemoteOnly"), nowhere = skill("Nowhere")
+        let offRosterLocal = skill("OffRosterLocal"), offRosterRemote = skill("OffRosterRemote")
+        let ownStaleOnly = skill("OwnStaleOnly")
+        let all = [localOnly, remoteOnly, offRosterLocal, offRosterRemote, ownStaleOnly, nowhere]
+        let index = DeployIndex(records: [
+            record(slug: localOnly.directoryName, scope: "user", key: nil),
+            DeployStateRecord(slug: offRosterLocal.directoryName, platform: PlatformTarget.hermes.rawValue,
+                              scope: "user", projectIdentityKey: nil, artifactPath: "/off",
+                              recordedAt: "2026-09-07T00:00:00Z")
+        ])
+        let localID = "local-id"
+        let ownStale = remoteMachine(id: localID, agents: [.claudeCode],
+                                     userDeploys: [(ownStaleOnly.directoryName, .claudeCode)])
+        let remoteWith = remoteMachine(id: "mini-id", agents: [.codex],
+                                       userDeploys: [(remoteOnly.directoryName, .codex)],
+                                       projectDeploys: [(offRosterRemote.directoryName, .hermes)])
+        let multi = SkillListDeployments(deployIndex: index, localAgents: [.claudeCode],
+                                         machineStates: [ownStale, remoteWith], localMachineID: localID)
+
+        XCTAssertEqual(multi.filterGroupTitle, "Deployed on Any Mac")
+        XCTAssertEqual(apply(all, filter: SkillListFilter(deploy: .deployed), deployments: multi).map(\.name),
+                       ["LocalOnly", "RemoteOnly"])
+        XCTAssertEqual(apply(all, filter: SkillListFilter(deploy: .notDeployed), deployments: multi).map(\.name),
+                       ["Nowhere", "OffRosterLocal", "OffRosterRemote", "OwnStaleOnly"])
+
+        let remoteEmpty = remoteMachine(id: "mini-id", agents: [.codex])
+        let afterRemoval = SkillListDeployments(deployIndex: index, localAgents: [.claudeCode],
+                                                machineStates: [ownStale, remoteEmpty], localMachineID: localID)
+        XCTAssertEqual(apply(all, filter: SkillListFilter(deploy: .deployed), deployments: afterRemoval).map(\.name),
+                       ["LocalOnly"])
+        XCTAssertTrue(apply(all, filter: SkillListFilter(deploy: .notDeployed), deployments: afterRemoval)
+            .map(\.name).contains("RemoteOnly"))
+
+        let single = SkillListDeployments(deployIndex: index, localAgents: [.claudeCode],
+                                          machineStates: [ownStale], localMachineID: localID)
+        XCTAssertEqual(single.filterGroupTitle, "Deployed on This Mac")
+        XCTAssertEqual(apply([localOnly, offRosterLocal], filter: SkillListFilter(deploy: .deployed),
+                             deployments: single).map(\.name), ["LocalOnly"])
+        XCTAssertEqual(apply([localOnly, offRosterLocal], filter: SkillListFilter(deploy: .notDeployed),
+                             deployments: single).map(\.name), ["OffRosterLocal"])
+        XCTAssertEqual(SkillListDeployments(deployIndex: index, localAgents: [.claudeCode],
+                                            machineStates: [remoteWith], localMachineID: nil).filterGroupTitle,
+                       "Deployed on This Mac")
+        let unavailableMulti = SkillListDeployments(deployIndex: .unavailable, localAgents: [.claudeCode],
+                                                    machineStates: [remoteWith], localMachineID: localID)
+        XCTAssertEqual(apply(all, filter: SkillListFilter(deploy: .deployed), deployments: unavailableMulti).count,
+                       all.count)
     }
 
     func testSourceFilter() {
@@ -87,7 +140,8 @@ final class SkillListQueryTests: XCTestCase {
         let spec = SkillListSpec(search: "  needle ")
 
         XCTAssertEqual(SkillListQuery.apply([name, description, tag, other], spec: spec,
-                                            deployIndex: .empty, categories: []).map(\.name),
+                                            deployments: SkillListDeployments(deployIndex: .empty, localAgents: []),
+                                            categories: []).map(\.name),
                        ["Description", "Needle Name", "Tag"])
     }
 
@@ -126,8 +180,25 @@ final class SkillListQueryTests: XCTestCase {
     }
 
     private func apply(_ skills: [Skill], filter: SkillListFilter,
-                       index: DeployIndex = .empty, categories: [Pensieve.Category] = []) -> [Skill] {
-        SkillListQuery.apply(skills, spec: SkillListSpec(filter: filter), deployIndex: index, categories: categories)
+                       deployments: SkillListDeployments = SkillListDeployments(deployIndex: .empty, localAgents: []),
+                       categories: [Pensieve.Category] = []) -> [Skill] {
+        SkillListQuery.apply(skills, spec: SkillListSpec(filter: filter),
+                             deployments: deployments, categories: categories)
+    }
+
+    private func remoteMachine(
+        id: String, agents: [PlatformTarget],
+        userDeploys: [(String, PlatformTarget)] = [],
+        projectDeploys: [(String, PlatformTarget)] = []
+    ) -> MachineState {
+        MachineState(
+            schemaVersion: 1, machineID: id, name: id, appVersion: "1.0", publishedAt: Date(),
+            agents: agents.map(\.rawValue), projects: [],
+            userDeploys: userDeploys.map { MachineStateUserDeploy(slug: $0.0, platform: $0.1.rawValue) },
+            projectDeploys: projectDeploys.map {
+                MachineStateProjectDeploy(slug: $0.0, platform: $0.1.rawValue, projectKey: "k")
+            }
+        )
     }
 
     private func record(slug: String, scope: String, key: String?) -> DeployStateRecord {

@@ -284,20 +284,22 @@ Note: `Capsule()` is still used for pill-shaped badges — these tokens are for 
 
 **Reference:** Mail's message list, measured on 2026-09-07.
 
-Every middle-column list uses the same `ListRowView`, fed by its section's pure `ListRows` builder. The row follows Mail's three-line anatomy: line 1: the title in `.headline`, with optional trailing state and date or count; line 2: the section's primary fact in `.subheadline`; line 3: the section's secondary fact in `.subheadline` and `.secondary`. The View menu can hide the second and third lines for each section; Tags has no third line, so its menu offers only the second.
+Every middle-column list uses the same `ListRowView`, fed by its section's pure `ListRows` builder. The row follows Mail's three-line anatomy: line 1: the title in `.headline`, with optional trailing state, date or count, and (for Skills) monochrome agent marks; line 2: the section's primary fact in `.subheadline`; line 3: the section's secondary fact in `.subheadline` and `.secondary`. The View menu can hide the optional parts for each section (for Skills, Show Deployments hides the marks and line 3 together while Show Description hides line 2); Tags has no third line, so its menu offers only the second.
 
-Mail's measured metrics take precedence over the 4pt grid for this control. The row uses a 3pt line gap and 5pt vertical padding. It has no leading icon and no status dot. The glyph slot shows, in order of precedence, the orange conflict triangle, the accent update-available glyph, or the label-color GitHub mark.
+Mail's measured metrics take precedence over the 4pt grid for this control. The row uses a 3pt line gap and 5pt vertical padding. It has no leading icon and no status dot. The glyph slot shows, in order of precedence, the orange conflict triangle or the accent update-available glyph.
 
 ```
-Section     Line 1 (bold)          Trailing                    Line 2 (primary)                           Line 3 (secondary)
-Skills      name                   [conflict|update|mark] date  deploy summary on this Mac                description
-Projects    name                   "N skills" / unavailable    path (local) or "On <Mac names>" (remote)  git remote / marker / pending / unknown
-Categories  name                   "N projects · M skills"     member project names                       assigned skill names
-Tags        tag                    "N skills"                  carrying skill names                       —
-Machines    name [+ " (This Mac)"] last published              detected agents                            "N skills for every project · M for one project"
+Section     Line 1 (bold)          Trailing                                   Line 2 (primary)                           Line 3 (secondary)
+Skills      name                   [conflict|update] [date*] [agent marks]    description                                Macs ("This Mac, mini + 2 more") / "Not deployed" / unavailable (multi-Mac or unavailable only)
+Projects    name                   "N skills" / unavailable                   path (local) or "On <Mac names>" (remote)  git remote / marker / pending / unknown
+Categories  name                   "N projects · M skills"                    member project names                       assigned skill names
+Tags        tag                    "N skills"                                 carrying skill names                       —
+Machines    name [+ " (This Mac)"] last published                             detected agents                            "N skills for every project · M for one project"
 ```
 
-The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280, max: 360)`. Paths truncate in the middle; other lines truncate at the tail.
+*Skills shows the date only under Date Created or Date Updated. On line 1, the badge and agent marks keep their full size and the name truncates first.
+
+The middle column stays at `.navigationSplitViewColumnWidth(min: 220, ideal: 280, max: 360)`. Paths truncate in the middle; Mac names overflow to `+ N more` (or `N Macs`) without cutting a name; other lines truncate at the tail.
 
 ### 3. Detail View — Header
 
