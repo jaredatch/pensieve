@@ -1,0 +1,16 @@
+--- a/Pensieve/Views/MainWindow/SkillRowDeployments.swift
++++ b/Pensieve/Views/MainWindow/SkillRowDeployments.swift
+@@ -32,9 +32,10 @@
+                     .foregroundStyle(markStyle)
+                     .frame(width: size, height: size)
+             } else {
+-                Circle()
+-                    .fill(dotStyle)
+-                    .frame(width: Self.dotSize, height: Self.dotSize)
++                PlatformMark(platform: slot.platform)
++                    .foregroundStyle(markStyle)
++                    .frame(width: 12, height: 12)
++                    .opacity(0.25)
+             }
+         }
+         .frame(width: Self.slotSize, height: Self.slotSize)

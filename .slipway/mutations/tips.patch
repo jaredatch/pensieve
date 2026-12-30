@@ -1,0 +1,18 @@
+--- a/Pensieve/Views/MainWindow/SkillRowDeployments.swift
++++ b/Pensieve/Views/MainWindow/SkillRowDeployments.swift
+@@ -22,6 +22,7 @@
+         .fixedSize()
+         .accessibilityElement(children: .ignore)
+         .accessibilityLabel(marks.summary)
++        .help(marks.summary)
+     }
+ 
+     private func slotView(for slot: ListRowModel.MarkSlot) -> some View {
+@@ -39,7 +40,6 @@
+         }
+         .frame(width: Self.slotSize, height: Self.slotSize)
+         .contentShape(Rectangle())
+-        .help(slot.tip)
+     }
+ 
+     private var markStyle: AnyShapeStyle {

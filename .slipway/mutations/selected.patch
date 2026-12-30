@@ -1,0 +1,11 @@
+--- a/Pensieve/Views/MainWindow/SkillRowDeployments.swift
++++ b/Pensieve/Views/MainWindow/SkillRowDeployments.swift
+@@ -47,7 +47,7 @@
+     }
+ 
+     private var dotStyle: AnyShapeStyle {
+-        isSelected ? DesignTokens.skillRowSelectedDot : AnyShapeStyle(DesignTokens.skillRowDot)
++        AnyShapeStyle(DesignTokens.skillRowDot)
+     }
+ 
+     static func markSize(for platform: PlatformTarget) -> CGFloat {
