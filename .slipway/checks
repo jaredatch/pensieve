@@ -1,0 +1,13 @@
+paths = Pensieve/Views/MainWindow/SkillRowDeployments.swift Pensieve/Views/MainWindow/ListRowView.swift Pensieve/Views/MainWindow/SkillListView.swift Pensieve/Utilities/ListRows.swift Pensieve/Utilities/DesignTokens.swift Pensieve/Views/PlatformViews/PlatformMarkTile.swift Pensieve/Models/PlatformTarget.swift Pensieve/Resources/Assets.xcassets/brand-codex.imageset/brand-codex.svg PensieveTests/ docs/SPEC.md docs/DESIGN-PROPOSAL.md docs/GETTING-STARTED.md docs/ARCHITECTURE.md docs/GLOSSARY.md
+risk = Pensieve/Models/PlatformTarget.swift
+check.dots = tests PensieveTests/SkillRowHostTests/testAnAgentTheSkillIsNotOnDrawsADotInItsSlot
+check.tips = tests PensieveTests/SkillRowHostTests/testPointingAnywhereInASlotGivesThatAgentsTip
+check.selected = tests PensieveTests/SkillRowHostTests/testASelectedRowKeepsItsDotsStrongWithAndWithoutFocus
+check.order = tests PensieveTests/ListRowsTests/testAgentsComeInTheAgreedOrderWithTheirStoredNamesUnchanged PensieveTests/CLIReadHandlerTests/testAgentListNamesTheAgentsInTheAgreedOrder
+check.codex = tests PensieveTests/PlatformBrandTests/testTheCodexMarkDrawsAsABrowserDrawsIt
+mutation.dots = .slipway/mutations/dots.patch
+mutation.tips = .slipway/mutations/tips.patch
+mutation.selected = .slipway/mutations/selected.patch
+mutation.order = .slipway/mutations/order.patch
+mutation.codex = .slipway/mutations/codex.patch
+drops = PensieveTests/ListRowsTests/testSkillRowMarksAreSolidForAgentsOnAnyMacAndFaintForTheRest
